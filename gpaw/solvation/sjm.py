@@ -224,6 +224,7 @@ class SJM(SolvationGPAW):
          'grand_output': True,
          'max_iters': 10,
          'max_step': 2.,
+         'slope_regression_depth': 4,
          'slope': None,
          'mixer': 0.5,
          'dirichlet': False,
