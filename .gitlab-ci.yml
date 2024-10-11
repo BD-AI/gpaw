@@ -3,7 +3,7 @@ variables:
   IMAGE_PATH: "registry.gitlab.com/gpaw/gpaw-ci-containers"
   IMAGE_MAIN_OLDEST: "$IMAGE_PATH/main:oldest"
   IMAGE_MAIN_LATEST: "$IMAGE_PATH/main:latest"
-  IMAGE_CUDA: "$IMAGE_PATH/cuda:11"
+  IMAGE_CUDA: "$IMAGE_PATH/cuda:11-staging"
   OMP_NUM_THREADS: "1"
 
 default:
@@ -88,13 +88,17 @@ stages:
   rules:
     - if: ($GITLAB_USER_LOGIN == "jensj" || $GITLAB_USER_LOGIN == "mikaelkuisma" || $GITLAB_USER_LOGIN == "trossi") && ($CI_PIPELINE_SOURCE == "push")
       allow_failure: true
+  id_tokens:
+    CI_JOB_JWT:
+      aud: https://gitlab.com
+
 
 
 .lumi-g-job:
   extends: .lumi-job
   variables:
     LUMI_PROJECT: "project_465000939"
-    SCHEDULER_PARAMETERS: "-A $LUMI_PROJECT -N 1 --ntasks-per-node=1 --gpus-per-node=1 --mem=4G -t 00:10:00 -p small-g"
+    SCHEDULER_PARAMETERS: "-A $LUMI_PROJECT -N 1 --ntasks-per-node=1 --gpus-per-node=1 -t 00:10:00 -p small-g"
   before_script:
     - export EBU_USER_PREFIX=/projappl/$LUMI_PROJECT/EasyBuild
     - module load LUMI/22.12 partition/G
@@ -103,9 +107,9 @@ stages:
     - module load cray-python/3.9.13.1
     - module load CuPy/12.2.0-cpeGNU-22.12  # from EBU_USER_PREFIX
     - module load libxc/6.2.2-cpeGNU-22.12  # from EBU_USER_PREFIX
+    - export MPICH_GPU_SUPPORT_ENABLED=1
     - export GPAW_SETUP_PATH=/projappl/$LUMI_PROJECT/gpaw-setups-0.9.20000
     - !reference [default, before_script]
-
 
 build:
   image: $IMAGE_MAIN_OLDEST
@@ -164,7 +168,7 @@ build-cuda:
     - .build
     - .gpu-job
   tags:
-    - linux
+    - cuda
   script:
     - |
       cat << EOF >> siteconfig.py
@@ -431,8 +435,8 @@ test-cuda-mpi:
   script:
     - nvidia-smi
     - gpaw info
-    - mpirun -np 2 pytest -v -m gpu
-    - mpirun -np 4 pytest -v -m gpu
+    - mpirun -np 2 pytest -x -v -m gpu
+    - mpirun -np 4 pytest -x -v -m gpu
     # mpirun -np 2 gpaw-python doesn't work, see #1052
     # - mpirun -np 2 gpaw-python -m pytest -v -m gpu
 
@@ -460,7 +464,21 @@ test-lumi-g:
   script:
     - rocm-smi || true  # rocm-smi yields non-zero return code
     - gpaw info
-    - pytest -v -m gpu
+    - pytest -vsx -m gpu
+
+
+test-lumi-g-mpi:
+  extends:
+    - .test
+    - .lumi-g-job
+  needs:
+    - build-lumi-g
+  variables:
+    SCHEDULER_PARAMETERS: "-A $LUMI_PROJECT -N 1 --ntasks-per-node=2 --gpus-per-node=2 -t 00:10:00 -p small-g"
+  script:
+    - rocm-smi || true  # rocm-smi yields non-zero return code
+    - gpaw info
+    - srun pytest -vsx -m gpu
 
 
 test-libxc:
