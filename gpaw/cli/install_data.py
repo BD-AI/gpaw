@@ -3,11 +3,16 @@ import fnmatch
 from io import BytesIO
 import tarfile
 import re
-from urllib.request import urlopen
+from urllib.request import urlopen, Request
 import ssl
+import json
+import shlex
+import subprocess
+import sys
 
 
 sources = [('gpaw', 'official GPAW setups releases [default]'),
+           ('legacy', 'legacy (<= v24.11.0) GPAW setups releases'),
            ('sg15', 'SG15 pseudopotentials'),
            ('basis', 'basis sets for LCAO mode'),
            ('test', 'small file for testing this script')]
@@ -18,7 +23,9 @@ names = [r for r, d in sources]
 # (We would like to use https always, but quantum-simulation.org does not
 # support that as of 2024-06-24)
 baseurls = {
-    'gpaw': 'https://gitlab.com/gpaw/gpaw/-/raw/master/doc/setups/setups.rst',
+    'gpaw': 'https://pypi.org/simple/gpaw-data/',
+    'legacy':
+        'https://gitlab.com/gpaw/gpaw/-/raw/master/doc/setups/setups.rst',
     'sg15': 'http://www.quantum-simulation.org/potentials/sg15_oncv/',
     'basis': 'https://wiki.fysik.dtu.dk/gpaw-files/',
     'test': 'https://wiki.fysik.dtu.dk/gpaw-files/'}
@@ -55,8 +62,11 @@ def urlopen_nocertcheck(src):
 class CLICommand:
     """Install PAW datasets, pseudopotential or basis sets.
 
-    Without a directory, show available setups and GPAW
-    setup paths.
+    With neither a directory nor the -U flag, show available setups and
+    GPAW setup paths.
+
+    With the -U/--upgrade flag, download and install/upgrade the
+    'gpaw-data' package from PyPI.
 
     With a directory, download and install gpaw-setups into
     INSTALLDIR/[setups-package-name-and-version].
@@ -76,6 +86,9 @@ class CLICommand:
             'instead of downloading')
         add('--list-all', action='store_true',
             help='list packages from all sources')
+        add('-U', '--upgrade', action='store_true',
+            help='upgrade/install the gpaw-data package '
+            '(implies --gpaw and not --tarball)')
         for name, help in sources:
             add('--' + name, action='store_const',
                 const=name, dest='source',
@@ -102,7 +115,14 @@ def main(args, parser):
                      'setup install paths in configuration file.  Try not '
                      'specifying some options.')
 
-    # The sg15 file is a tarbomb.  We will later defuse it by untarring
+    # If we're doing a default installation, just pull `gpaw-data` from
+    # PyPI
+    if args.upgrade:
+        args.source = 'gpaw'
+        args.tarball = None
+    from_pypi = args.source == 'gpaw' and not args.tarball
+
+    # The sg15 file is a tarbomb. We will later defuse it by untarring
     # into a subdirectory, so we don't leave a ghastly mess on the
     # unsuspecting user's system.
 
@@ -146,10 +166,13 @@ def main(args, parser):
         print_urls(urls, url)
         print()
 
-    if not args.directory:
+    if not ((from_pypi and args.upgrade) or args.directory):
         print_setups_info(parser)
         print()
-        print('Run gpaw install-data DIR to install newest setups into DIR.')
+        print('Run gpaw install-data -U to install the newest setups from the '
+              '\'gpaw-data\' package.')
+        print('Run gpaw install-data DIR to install the newest setups into '
+              'DIR.')
         print('Run gpaw install-data DIR --version=VERSION to install VERSION '
               '(from above).')
         print('See gpaw install-data --help for more info.')
@@ -157,7 +180,19 @@ def main(args, parser):
 
     targetpath = args.directory
 
-    if args.tarball:
+    if from_pypi:
+        if args.version:
+            *_, version = url.rpartition('/')
+            requirement = f'gpaw-data=={version}'
+        else:
+            requirement = 'gpaw-data'
+        cmd = sys.executable, '-m', 'pip', 'install', '--upgrade', requirement
+        cmd_as_string = shlex.join(cmd)
+        print(f'Installing from PyPI ({cmd_as_string})...')
+        proc = subprocess.run(cmd)
+        if proc.returncode:
+            parser.error(f'Error running {cmd_as_string}')
+    elif args.tarball:
         print('Reading local tarball %s' % args.tarball)
         targzfile = tarfile.open(args.tarball)
         tarfname = args.tarball
@@ -167,22 +202,42 @@ def main(args, parser):
         response = urlopen_nocertcheck(url)
         targzfile = tarfile.open(fileobj=BytesIO(response.read()))
 
-    if not os.path.exists(targetpath):
-        os.makedirs(targetpath)
+    if targetpath:
+        if not os.path.exists(targetpath):
+            os.makedirs(targetpath)
+        if from_pypi:
+            import importlib
 
-    assert tarfname.endswith('.tar.gz')
-    setup_dirname = tarfname.rsplit('.', 2)[0]  # remove .tar.gz ending
-    setup_path = os.path.abspath(os.path.join(targetpath, setup_dirname))
-    if tarfname.startswith('sg15'):
-        # Defuse tarbomb
-        if not os.path.isdir(setup_path):
-            os.mkdir(setup_path)
-        targetpath = os.path.join(targetpath, setup_dirname)
+            importlib.invalidate_caches()
+            data_module = importlib.import_module('gpaw_data')
+            data_path = data_module.datapath()
+            setup_path = os.path.join(targetpath,
+                                      'gpaw-' + data_module.__version__)
+            os.symlink(data_path,
+                       setup_path,
+                       target_is_directory=True)  # Required by Windows
+            print('Setups installed into {} (alias: {}).'
+                  .format(data_path, setup_path))
+        else:
+            assert tarfname.endswith('.tar.gz')
+            # remove .tar.gz ending
+            setup_dirname = tarfname.rsplit('.', 2)[0]
+            setup_path = os.path.abspath(os.path.join(targetpath,
+                                                      setup_dirname))
+            if tarfname.startswith('sg15'):
+                # Defuse tarbomb
+                if not os.path.isdir(setup_path):
+                    os.mkdir(setup_path)
+                targetpath = os.path.join(targetpath, setup_dirname)
 
-    print('Extracting tarball into %s' % targetpath)
-    targzfile.extractall(targetpath)
-    assert os.path.isdir(setup_path)
-    print('Setups installed into %s.' % setup_path)
+            print('Extracting tarball into %s' % targetpath)
+            targzfile.extractall(targetpath)
+            assert os.path.isdir(setup_path)
+            print('Setups installed into %s.' % setup_path)
+    else:
+        # Installing `gpaw-data`, no manipulation of the `setup_paths`
+        # specified
+        return
 
     # Okay, now we have to maybe edit people's rc files.
     rcfiledir = os.path.join(os.environ['HOME'], '.gpaw')
@@ -190,7 +245,7 @@ def main(args, parser):
 
     # We could do all this by importing the rcfile as well and checking
     # whether things are okay or not.
-    rcline = "setup_paths.insert(0, '%s')" % setup_path
+    rcline = "setup_paths.insert(0, {!r})".format(setup_path)
 
     # Run interactive mode unless someone specified a flag requiring otherwise
     interactive_mode = not (args.register or args.no_register)
@@ -244,14 +299,21 @@ def main(args, parser):
         print('Or if you prefer to use environment variables, you can')
         print('set GPAW_SETUP_PATH. For example:')
         print()
-        print(f'export GPAW_SETUP_PATH={setup_path}')
+        print(f'export GPAW_SETUP_PATH={shlex.quote(setup_path)}')
         print()
     print('Installation complete.')
 
 
 def get_urls(source):
     page = baseurls[source]
-    if source == 'gpaw':
+    if source == 'gpaw':  # See https://docs.pypi.org/api/index-api/
+        request = Request(page)
+        request.add_header('Accept', 'application/vnd.pypi.simple.v1+json')
+        response = json.load(urlopen_nocertcheck(request))
+        urls = ['https://pypi.org/project/gpaw-data/' + version
+                for version in response['versions'][::-1]]
+
+    elif source == 'legacy':
         response = urlopen_nocertcheck(page)
         pattern = 'https://wiki.fysik.dtu.dk/gpaw-files/gpaw-setups-*.tar.gz'
         lines = (line.strip().decode() for line in response)
