@@ -116,12 +116,11 @@ def main(args, parser):
 
     if not args.tarball:
         if args.list_all:
-            urls = []
-            for source in names:
-                urls1 = get_urls(source)
-                urls.extend(urls1)
+            urls_dict = {source: get_urls(source) for source in names}
+            urls = [url for urls in urls_dict.values() for url in urls]
         else:
-            urls = get_urls(args.source)
+            urls_dict = {}
+            urls_dict[args.source] = urls = get_urls(args.source)
 
         def print_urls(urls, marked=None):
             for url in urls:
@@ -151,9 +150,10 @@ def main(args, parser):
         else:
             url = urls[0]
 
-        print('Available setups and pseudopotentials:')
-        print_urls(urls, url)
-        print()
+        for source, url_sublist in urls_dict.items():
+            print(f'Available setups and pseudopotentials (--{source}):')
+            print_urls(url_sublist, url)
+            print()
 
     if not ((args.source or args.tarball) and args.directory):
         print_setups_info(parser)
