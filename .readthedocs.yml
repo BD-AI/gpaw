@@ -16,7 +16,10 @@ build:
         nolibxc = True
         EOF
     pre_build:
-      - gpaw -T install-data --register .
+      # XXX: are the PAW files necessary for any part of the docs?
+      # If not, we can drop this job since the standard dataset is now
+      # installed when `gpaw` is installed
+      - gpaw -T install-data --gpaw --register .
 
 sphinx:
   configuration: doc/conf.py
