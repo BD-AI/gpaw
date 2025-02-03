@@ -357,7 +357,7 @@ def print_setups_info(parser):
 
     # The contents of the rc file may have changed.  Thus, we initialize
     # setup_paths again to be sure that everything is as it should be.
-    gpaw.setup_paths[:] = []
+    gpaw.setup_paths[:] = gpaw.standard_setup_paths()
     gpaw.read_rc_file()
     gpaw.initialize_data_paths()
 
