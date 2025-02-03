@@ -98,13 +98,13 @@ Cs_ Ba_     Hf_ Ta_ W_  Re_ Os_ Ir_ Pt_ Au_ Hg_ Tl_ Pb_ Bi_ Po  At  Rn_
 Installation of PAW datasets
 ============================
 
-The PAW datasets can be installed automatically or manually.
+A basic PAW dataset has been installed as part of the default
+installation;
+additional PAW datasets can be installed automatically or manually.
 
 To install them automatically, run :command:`gpaw install-data
---upgrade`.  This downloads and unpacks the newest package into
-``gpaw_data.datapath()``.  Alternative data sets can be installed by
-:command:`gpaw install-data --{<source>} {<dir>}`
-(see also :command:`gpaw install-data --help`);  when prompted, answer
+--{<dataset>} {<dir>}`.  This downloads and unpacks the newest package
+into :file:`{<dir>}/{<name>}-{<version>}`.  When prompted, answer
 yes (y) to register the path in the GPAW configuration file.
 
 To manually install the setups, do as follows:
