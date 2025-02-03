@@ -9,7 +9,7 @@ import contextlib
 import shlex
 
 
-sources = [('gpaw', 'official GPAW setups releases [default]'),
+sources = [('gpaw', 'official GPAW setups releases'),
            ('sg15', 'SG15 pseudopotentials'),
            ('basis', 'basis sets for LCAO mode'),
            ('test', 'small file for testing this script')]
@@ -55,13 +55,13 @@ def urlopen_nocertcheck(src):
 
 
 class CLICommand:
-    """Install PAW datasets, pseudopotential or basis sets.
+    """Install additional PAW datasets, pseudopotential or basis sets.
 
-    Without a directory, show available setups and GPAW
+    Without a directory or a source flag, show available setups and GPAW
     setup paths.
 
-    With a directory, download and install gpaw-setups into
-    INSTALLDIR/[setups-package-name-and-version].
+    With a directory and a source flag, download and install gpaw-setups
+    into INSTALLDIR/[setups-package-name-and-version].
     """
 
     @staticmethod
@@ -78,13 +78,19 @@ class CLICommand:
             'instead of downloading')
         add('--list-all', action='store_true',
             help='list packages from all sources')
-        src_group = parser.add_mutually_exclusive_group()
+        src_group = (parser
+                     .add_argument_group('source flags')
+                     .add_mutually_exclusive_group())
         sad = src_group.add_argument
         for name, help in sources:
             sad('--' + name, action='store_const',
                 const=name, dest='source',
                 help=help)
-        reg_group = parser.add_mutually_exclusive_group()
+        reg_group = (parser
+                     .add_argument_group('registration flags (script runs '
+                                         'interactively if neither is '
+                                         'supplied)')
+                     .add_mutually_exclusive_group())
         rad = reg_group.add_argument
         rad('--register', action='store_const', const=True,
             help='run non-interactively and register install path in '
@@ -102,7 +108,7 @@ class CLICommand:
 
 def main(args, parser):
     if args.source is None:
-        args.source = sources[0][0]
+        args.list_all = True
 
     # The sg15 file is a tarbomb.  We will later defuse it by untarring
     # into a subdirectory, so we don't leave a ghastly mess on the
@@ -145,17 +151,17 @@ def main(args, parser):
         else:
             url = urls[0]
 
-        print('Available setups and pseudopotentials')
+        print('Available setups and pseudopotentials:')
         print_urls(urls, url)
         print()
 
-    if not args.directory:
+    if not ((args.source or args.tarball) and args.directory):
         print_setups_info(parser)
         print()
-        print('Run gpaw install-data DIR to install the newest setups into '
-              'DIR.')
-        print('Run gpaw install-data DIR --version=VERSION to install VERSION '
-              '(from above).')
+        print('Run gpaw install-data --SOURCE DIR to install the newest '
+              'setups into DIR.')
+        print('Run gpaw install-data --SOURCE --version=VERSION DIR to '
+              'install VERSION (from above).')
         print('See gpaw install-data --help for more info.')
         raise SystemExit
 
