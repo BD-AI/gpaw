@@ -38,7 +38,7 @@ Setup releases
    * - Feb 22 2024
      - 24.1.0_
      - New 14 electron Cr PAW potential added.
-       For high accuracy, it is recommented over the old 6-electron version
+       For high accuracy, it is recommended over the old 6-electron version
        (which is still the default).  You can use it by
        specifying ``setups={'Cr': '14'}`` (see also :ref:`manual_setups`).
        It has been generated with the following command::
@@ -101,8 +101,10 @@ Installation of PAW datasets
 The PAW datasets can be installed automatically or manually.
 
 To install them automatically, run :command:`gpaw install-data
-{<dir>}`.  This downloads and unpacks the newest package into
-:file:`{<dir>}/gpaw-setups-{<version>}`.  When prompted, answer
+--upgrade`.  This downloads and unpacks the newest package into
+``gpaw_data.datapath()``.  Alternative data sets can be installed by
+:command:`gpaw install-data --{<source>} {<dir>}`
+(see also :command:`gpaw install-data --help`);  when prompted, answer
 yes (y) to register the path in the GPAW configuration file.
 
 To manually install the setups, do as follows:
