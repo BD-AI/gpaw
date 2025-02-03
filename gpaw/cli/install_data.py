@@ -78,15 +78,20 @@ class CLICommand:
             'instead of downloading')
         add('--list-all', action='store_true',
             help='list packages from all sources')
+        src_group = parser.add_mutually_exclusive_group()
+        sad = src_group.add_argument
         for name, help in sources:
-            add('--' + name, action='store_const',
+            sad('--' + name, action='store_const',
                 const=name, dest='source',
                 help=help)
-        add('--register', action='store_true',
+        reg_group = parser.add_mutually_exclusive_group()
+        rad = reg_group.add_argument
+        rad('--register', action='store_const', const=True,
             help='run non-interactively and register install path in '
             'GPAW setup search paths.  This is done by adding lines to '
             '~/.gpaw/rc.py')
-        add('--no-register', action='store_true',
+        rad('--no-register', action='store_const',
+            const=False, dest='register',
             help='run non-interactively and do not register install path in '
             'GPAW setup search paths')
 
@@ -98,11 +103,6 @@ class CLICommand:
 def main(args, parser):
     if args.source is None:
         args.source = sources[0][0]
-
-    if args.register and args.no_register:
-        parser.error('Conflicting options specified on whether to register '
-                     'setup install paths in configuration file.  Try not '
-                     'specifying some options.')
 
     # The sg15 file is a tarbomb.  We will later defuse it by untarring
     # into a subdirectory, so we don't leave a ghastly mess on the
@@ -202,7 +202,7 @@ def main(args, parser):
     rcline = "setup_paths.insert(0, {!r})".format(setup_path)
 
     # Run interactive mode unless someone specified a flag requiring otherwise
-    interactive_mode = not (args.register or args.no_register)
+    interactive_mode = args.register is None
 
     register_path = False
 
@@ -215,11 +215,7 @@ def main(args, parser):
         else:
             print('What do you mean by "%s"?  Assuming "n".' % answer)
     else:
-        if args.register:
-            assert not args.no_register
-            register_path = True
-        else:
-            assert args.no_register
+        register_path = args.register
 
     if register_path:
         # First we create the file
