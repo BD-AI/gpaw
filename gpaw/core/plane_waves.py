@@ -13,6 +13,7 @@ from gpaw.core.domain import Domain
 from gpaw.core.matrix import Matrix
 from gpaw.core.pwacf import PWAtomCenteredFunctions
 from gpaw.gpu import cupy as cp
+from gpaw.new.c import pw_norm_kinetic_gpu, pw_norm_gpu
 from gpaw.mpi import MPIComm, serial_comm
 from gpaw.new import prod, zips
 from gpaw.new.c import (add_to_density, add_to_density_gpu, pw_insert,
@@ -616,14 +617,24 @@ class PWArray(DistributedArrays[PWDesc]):
         """
         a_xG = self._arrays().view(self.real_dtype)
         if kind == 'normal':
-            result_x = self.xp.einsum('xG, xG -> x', a_xG, a_xG)
+            if self.xp is not np:
+                result_x = self.xp.empty((a_xG.shape[0],),
+                                         dtype=self.real_dtype)
+                pw_norm_gpu(result_x, self._arrays())
+            else:
+                result_x = self.xp.einsum('xG, xG -> x', a_xG, a_xG)
         elif kind == 'kinetic':
             x, G2 = a_xG.shape
-            a_xGz = a_xG.reshape((x, G2 // 2, 2))
-            result_x = self.xp.einsum('xGz, xGz, G -> x',
-                                      a_xGz,
-                                      a_xGz,
-                                      self.xp.asarray(self.desc.ekin_G))
+            if self.xp is not np:
+                result_x = self.xp.empty((x,), dtype=self.real_dtype)
+                pw_norm_kinetic_gpu(result_x, self._arrays(),
+                                    self.xp.asarray(self.desc.ekin_G))
+            else:
+                a_xGz = a_xG.reshape((x, G2 // 2, 2))
+                result_x = self.xp.einsum('xGz, xGz, G -> x',
+                                          a_xGz,
+                                          a_xGz,
+                                          self.xp.asarray(self.desc.ekin_G))
         else:
             1 / 0
         if self.desc.dtype == self.real_dtype:
@@ -781,6 +792,38 @@ class PWArray(DistributedArrays[PWDesc]):
         tmp_R = taut_R.new()
         tmp_R.scatter_from(taut1_R)
         taut_R.data += tmp_R.data
+
+    def transform(self,
+                  U_cc: np.ndarray,
+                  complex_conjugate: bool = False,
+                  pw: PWDesc | None = None) -> PWArray:
+        """Symmetry-transform data."""
+        pw1 = self.desc
+        pw2 = pw
+        if complex_conjugate:
+            U_cc = -U_cc
+        kpt2_c = U_cc @ pw1.kpt_c
+        if pw2 is None:
+            pw2 = pw1.new(kpt=kpt2_c)
+        else:
+            assert np.allclose(pw2.kpt_c, kpt2_c)
+
+        size_c = np.ptp(pw1.indices_cG, axis=1) + 1
+        Q1_G = np.ravel_multi_index(U_cc @ pw1.indices_cG,
+                                    size_c,
+                                    mode='wrap')
+        Q2_G = np.ravel_multi_index(pw2.indices_cG,  # type: ignore
+                                    size_c,
+                                    mode='wrap')
+        G_Q = np.empty(np.prod(size_c), dtype=int)
+        G_Q[:] = -1
+        G_Q[Q1_G] = np.arange(len(Q1_G), dtype=int)
+        G1_G2 = G_Q[Q2_G]
+        assert -1 not in G1_G2
+        data = np.ascontiguousarray(self.data[..., G1_G2])
+        if complex_conjugate:
+            np.negative(data.imag, data.imag)
+        return PWArray(pw2, self.dims, self.comm, data)
 
 
 def a2a_stuff(comm, N, ng, myng, maxmyng):
