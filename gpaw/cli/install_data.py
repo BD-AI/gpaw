@@ -1,6 +1,6 @@
 import os
 import fnmatch
-from io import BytesIO
+from io import BytesIO, StringIO
 import tarfile
 import re
 from urllib.request import urlopen
@@ -73,33 +73,33 @@ class CLICommand:
             'Run without arguments to display a list of versions.  '
             'VERSION can be the full URL or a part such as  '
             '\'0.8\' or \'0.6.6300\'')
-        add('--tarball', metavar='FILE',
-            help='unpack and install from local tarball FILE '
-            'instead of downloading')
         add('--list-all', action='store_true',
             help='list packages from all sources')
         src_group = (parser
                      .add_argument_group('source flags')
                      .add_mutually_exclusive_group())
-        sad = src_group.add_argument
+        src_add = src_group.add_argument
+        src_add('--tarball', metavar='FILE',
+                help='unpack and install from local tarball FILE '
+                'instead of downloading')
         for name, help in sources:
-            sad('--' + name, action='store_const',
-                const=name, dest='source',
-                help=help)
+            src_add('--' + name, action='store_const',
+                    const=name, dest='source',
+                    help=help)
         reg_group = (parser
                      .add_argument_group('registration flags (script runs '
                                          'interactively if neither is '
                                          'supplied)')
                      .add_mutually_exclusive_group())
-        rad = reg_group.add_argument
-        rad('--register', action='store_const', const=True,
-            help='run non-interactively and register install path in '
-            'GPAW setup search paths.  This is done by adding lines to '
-            '~/.gpaw/rc.py')
-        rad('--no-register', action='store_const',
-            const=False, dest='register',
-            help='run non-interactively and do not register install path in '
-            'GPAW setup search paths')
+        reg_add = reg_group.add_argument
+        reg_add('--register', action='store_const', const=True,
+                help='run non-interactively and register install path in '
+                'GPAW setup search paths.  This is done by adding lines to '
+                '~/.gpaw/rc.py')
+        reg_add('--no-register', action='store_const',
+                const=False, dest='register',
+                help='run non-interactively and do not register install path '
+                'in GPAW setup search paths')
 
     @staticmethod
     def run(args, parser):
@@ -110,6 +110,15 @@ def main(args, parser):
     if args.source is None:
         args.list_all = True
 
+    def print_blurb():
+        print_setups_info(parser)
+        print()
+        print('Run gpaw install-data --SOURCE DIR to install the newest '
+              'setups into DIR.')
+        print('Run gpaw install-data --SOURCE --version=VERSION DIR to '
+              'install VERSION (from above).')
+        print('See gpaw install-data --help for more info.')
+
     # The sg15 file is a tarbomb.  We will later defuse it by untarring
     # into a subdirectory, so we don't leave a ghastly mess on the
     # unsuspecting user's system.
@@ -117,19 +126,35 @@ def main(args, parser):
     if not args.tarball:
         if args.list_all:
             urls_dict = {source: get_urls(source) for source in names}
-            urls = [url for urls in urls_dict.values() for url in urls]
         else:
-            urls_dict = {}
-            urls_dict[args.source] = urls = get_urls(args.source)
+            urls_dict = {args.source: get_urls(args.source)}
 
-        def print_urls(urls, marked=None):
+        def print_urls(urls, marked=None, file=None):
             for url in urls:
                 pageurl, fname = url.rsplit('/', 1)
                 if url == marked:
                     marking = ' [*]'
                 else:
                     marking = '    '
-                print(f' {marking} {url}')
+                print(f' {marking} {url}', file=file)
+
+        def print_all_urls(source=None, marked=None, file=None):
+            if source:
+                displayed_urls = {source: urls_dict[source]}
+            else:
+                displayed_urls = urls_dict
+            for source, url_sublist in displayed_urls.items():
+                print(f'Available setups and pseudopotentials (--{source}):',
+                      file=file)
+                print_urls(url_sublist, marked, file)
+                print(file=file)
+
+        if args.source:
+            urls = urls_dict[args.source]
+        else:
+            print_all_urls()
+            print_blurb()
+            raise SystemExit
 
         if len(urls) == 0:
             url = baseurls[args.source]
@@ -142,27 +167,20 @@ def main(args, parser):
                              '"%s":\n'
                              '%s' % (args.version, '\n'.join(matching_urls)))
             elif len(matching_urls) == 0:
-                parser.error('\nNo setup matched the specified version "%s".\n'
-                             'Available setups are:\n'
-                             '%s' % (args.version, '\n'.join(urls)))
-            assert len(matching_urls) == 1
-            url = matching_urls[0]
+                with StringIO() as fobj:
+                    print('\nNo setup matched the specified version '
+                          '"%s".' % args.version,
+                          file=fobj)
+                    print_all_urls(args.source, file=fobj)
+                    parser.error(fobj.getvalue())
+            url, = matching_urls
         else:
             url = urls[0]
 
-        for source, url_sublist in urls_dict.items():
-            print(f'Available setups and pseudopotentials (--{source}):')
-            print_urls(url_sublist, url)
-            print()
+        print_all_urls(marked=url)
 
-    if not ((args.source or args.tarball) and args.directory):
-        print_setups_info(parser)
-        print()
-        print('Run gpaw install-data --SOURCE DIR to install the newest '
-              'setups into DIR.')
-        print('Run gpaw install-data --SOURCE --version=VERSION DIR to '
-              'install VERSION (from above).')
-        print('See gpaw install-data --help for more info.')
+    if not args.directory:
+        print_blurb()
         raise SystemExit
 
     targetpath = args.directory
