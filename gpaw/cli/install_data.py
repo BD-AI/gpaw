@@ -162,17 +162,20 @@ def main(args, parser):
 
         if args.version:
             matching_urls = [url for url in urls if args.version in url]
-            if len(matching_urls) > 1:
-                parser.error('\nMore than one setup file matches version '
-                             '"%s":\n'
-                             '%s' % (args.version, '\n'.join(matching_urls)))
-            elif len(matching_urls) == 0:
-                with StringIO() as fobj:
+            with StringIO() as fobj:
+                if len(matching_urls) > 1:
+                    print('\nMore than one setup file matches version '
+                          '"%s":' % args.version,
+                          file=fobj)
+                    print_urls(matching_urls, file=fobj)
+                elif len(matching_urls) == 0:
                     print('\nNo setup matched the specified version '
                           '"%s".' % args.version,
                           file=fobj)
                     print_all_urls(args.source, file=fobj)
-                    parser.error(fobj.getvalue())
+                error_msg = fobj.getvalue()
+                if error_msg:
+                    parser.error(error_msg)
             url, = matching_urls
         else:
             url = urls[0]
