@@ -8,6 +8,17 @@ import ssl
 import contextlib
 import shlex
 
+# XXX: added just so that the doctests are run, and coverage doesn't go
+# down, because we added quite a bit of code;
+# remove this whole if block if the tests are deemed to not belong in CI
+if os.environ.get('CI') == 'true':
+    try:
+        import pytest
+    except ImportError:
+        pass
+    else:
+        pytestmark = pytest.mark.ci
+
 
 sources = [('gpaw', 'official GPAW setups releases'),
            ('sg15', 'SG15 pseudopotentials'),
@@ -161,7 +172,8 @@ def main(args, parser):
             parser.error(notfound_msg.format(url=url))
 
         if args.version:
-            matching_urls = [url for url in urls if args.version in url]
+            matching_urls = [url for url in urls
+                             if match_version(url, args.version)]
             with StringIO() as fobj:
                 if len(matching_urls) > 1:
                     print('\nMore than one setup file matches version '
@@ -336,3 +348,95 @@ def print_setups_info(parser):
         print('Current GPAW setup paths in order of search priority:')
         for i, path in enumerate(gpaw.setup_paths):
             print('%4d. %s' % (i + 1, path))
+
+
+def get_runs(seq, criterion=lambda x: x):
+    """
+    >>> get_runs('aaabacbbcab')  # doctest: +NORMALIZE_WHITESPACE
+    [['a', 'a', 'a'], ['b'], ['a'], ['c'], ['b', 'b'], ['c'], ['a'],
+     ['b']]
+    >>> get_runs('foo,bar,baz', str.isalnum)
+    [['f', 'o', 'o'], [','], ['b', 'a', 'r'], [','], ['b', 'a', 'z']]
+    >>> get_runs(  # doctest: +NORMALIZE_WHITESPACE
+    ...     [1, 2, 5, 3, 4, 7, 10, 3, 5, 2], lambda x: x % 3,
+    ... )
+    [[1], [2, 5], [3], [4, 7, 10], [3], [5, 2]]
+    """
+    if not seq:
+        return []
+    runs = []
+    for item in seq:
+        value = criterion(item)
+        try:
+            if value == runs[-1][0]:
+                runs[-1][1].append(item)
+                continue
+        except IndexError:  # Empty `runs`
+            pass
+        runs.append((value, [item]))
+    return [run for _, run in runs]
+
+
+def split_into_chunks(string):
+    """
+    >>> split_into_chunks('')
+    []
+    >>> split_into_chunks('foo')
+    ['foo']
+    >>> split_into_chunks('version 10.1.rc0')
+    ['version', ' ', '10', '.', '1', '.', 'rc0']
+    >>> split_into_chunks('https://gpaw.readthedocs.io/')
+    ['https', '://', 'gpaw', '.', 'readthedocs', '.', 'io', '/']
+    """
+    return [''.join(run) for run in get_runs(string, str.isalnum)]
+
+
+def match_version(url, version):
+    """
+    >>> match_version('0.9.0', '0')
+    True
+    >>> match_version('1.9.0', '0')
+    False
+    >>> match_version('foo.0', '.0')
+    True
+    >>> match_version('1.0', '.0')
+    False
+    >>> match_version('11', '1')
+    False
+    >>> match_version('foo.bar.1.0', 'bar.1')
+    True
+    >>> match_version('foo.bar-1.0', 'bar.1')
+    False
+    >>> match_version('foobar.1', 'bar.1')
+    False
+    >>> match_version('foo.bar.11', 'bar.1')
+    False
+    """
+    url_chunks = split_into_chunks(url)
+    version_chunks = split_into_chunks(version)
+    num_chunks = len(version_chunks)
+    try:
+        token_offset = 0 if version_chunks[0].isalnum() else 1
+        first_token_is_numeric = version_chunks[token_offset].isnumeric()
+    except IndexError:
+        raise ValueError(
+            f'version = {version!r}: cannot find any alphanumeric token'
+        ) from None
+    # A match starting from the beginning is always a match
+    if version_chunks == url_chunks[:num_chunks]:
+        return True
+    # A match against the middle of the string may be a false positive
+    for rolling_offset in range(1, len(url_chunks) - num_chunks + 2):
+        # Non-match
+        if version_chunks != url_chunks[rolling_offset:][:num_chunks]:
+            is_match = False
+        # 'bar.0' matchs 'foo.bar.0' and '1.bar.0'
+        elif not first_token_is_numeric:
+            is_match = True
+        # '0' matches 'foo.0' but not '1.0'
+        else:
+            previous_token = url_chunks[rolling_offset + token_offset - 2]
+            is_match = not previous_token.isnumeric()
+        if is_match:
+            return True
+    return False
