@@ -8,17 +8,6 @@ import ssl
 import contextlib
 import shlex
 
-# XXX: added just so that the doctests are run, and coverage doesn't go
-# down, because we added quite a bit of code;
-# remove this whole if block if the tests are deemed to not belong in CI
-if os.environ.get('CI') == 'true':
-    try:
-        import pytest
-    except ImportError:
-        pass
-    else:
-        pytestmark = pytest.mark.ci
-
 
 sources = [('gpaw', 'official GPAW setups releases'),
            ('sg15', 'SG15 pseudopotentials'),
