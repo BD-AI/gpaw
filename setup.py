@@ -2,15 +2,22 @@
 # Copyright (C) 2003-2020  CAMP
 # Please see the accompanying LICENSE file for further information.
 
+import functools
 import os
 import re
 import shlex
 import sys
+import tempfile
+import textwrap
+import traceback
+import typing
 import warnings
 from pathlib import Path
 from subprocess import run
 from sysconfig import get_config_var, get_platform
 
+from distutils.ccompiler import new_compiler, CCompiler
+from distutils.sysconfig import customize_compiler
 from setuptools import Extension, find_packages, setup
 from setuptools.command.build_ext import build_ext as _build_ext
 from setuptools.command.develop import develop as _develop
@@ -233,6 +240,132 @@ if gpu:
         gpu_compile_args += ['-fPIC']
 
 
+def set_compiler_executables(cc: CCompiler) -> None:
+    # Override the compiler executables
+    # A hack to change the used compiler and linker, inspired by
+    # https://shwina.github.io/custom-compiler-linker-extensions/
+    for (name, my_args) in [('compiler', compiler_args),
+                            ('compiler_so', compiler_args),
+                            ('linker_so', linker_so_args),
+                            ('linker_exe', linker_exe_args)]:
+        new_args = []
+        old_args = getattr(cc, name)
+        # Set executable
+        if compiler is not None:
+            new_args += [compiler]
+        else:
+            new_args += [old_args[0]]
+        # Set args
+        if my_args is not None:
+            new_args += my_args
+        else:
+            new_args += old_args[1:]
+        cc.set_executable(name, new_args)
+
+
+def get_compiler() -> CCompiler:
+    compiler = new_compiler()
+    customize_compiler(compiler)
+    set_compiler_executables(compiler)
+    compiler.set_library_dirs(library_dirs)
+    compiler.set_include_dirs(include_dirs)
+    compiler.set_runtime_library_dirs(runtime_library_dirs)
+    compiler.set_libraries(libraries)
+    for macro, value in define_macros:
+        compiler.define_macro(macro, value)
+    for macro in undef_macros:
+        compiler.undefine_macro(macro)
+    return compiler
+
+
+def try_compiling(
+    func: typing.Callable[[], typing.Any],
+) -> typing.Callable[[], bool]:
+    @functools.wraps(func)
+    def wrapper():
+        try:
+            c_program = textwrap.dedent(func.__doc__)
+            compiler = get_compiler()
+            with tempfile.TemporaryDirectory() as tmpdir:
+                tmpdir = os.path.abspath(tmpdir)
+                c_file_path = os.path.join(tmpdir, 'test.c')
+                c_out_path = os.path.join(tmpdir, 'a.out')
+                with open(c_file_path, mode='w') as fobj:
+                    print(c_program, file=fobj)
+                obj_files = compiler.compile([c_file_path],
+                                             output_dir=tmpdir,
+                                             extra_preargs=extra_compile_args)
+                compiler.link_executable([*obj_files, *extra_link_args],
+                                         c_out_path,
+                                         extra_preargs=extra_compile_args)
+        except Exception as e:
+            traceback.print_exception(e, file=sys.stderr)
+            return False
+        else:
+            return True
+
+    return wrapper
+
+
+@try_compiling
+def test_libxc() -> bool:
+    """
+    #include "xc.h"
+
+    void no_op(const char *_) { return; }  // Suppress -Wunused-variable
+
+    int main(int argc, char *argv[]) {
+        // Linker would fail if `xc_version_string()` isn't found
+        no_op(xc_version_string());
+        return 0;
+    }
+    """
+
+
+@try_compiling
+def test_blas() -> bool:
+    """
+    #include "cblas.h"
+
+    void no_op(double _) { return; }  // Suppress -Wunused-variable
+
+    int main(int argc, char *argv[]) {
+        // Linker would fail if `cblas_dnrm2()` isn't found
+        double vec[2] = { 3., 4. };
+        no_op(cblas_dnrm2(2, vec, 1));
+    }
+    """
+
+# Automated checks: set `noblas` and `nolibxc` where appropriate
+
+
+if not noblas:
+    noblas = not test_blas()
+    if noblas:  # Cleanup: remove stale refrerences to BLAS
+        warnings.warn('cannot link against BLAS (see above error), '
+                      'setting `noblas = True`')
+        try:  # Dynamic link
+            libraries.remove('blas')
+        except ValueError:
+            pass
+if not nolibxc:
+    nolibxc = not test_libxc()
+    if nolibxc:  # Cleanup: remove stale refrerences to LibXC
+        warnings.warn('cannot link against LibXC (see above error), '
+                      'setting `nolibxc = True`')
+        # Dynamic link
+        try:
+            libraries.remove('xc')
+        except ValueError:
+            pass
+        # Static link
+        for libxc in [
+            static_lib for static_lib in extra_link_args
+            if os.path.basename(static_lib) == 'libxc.a'
+        ]:
+            extra_link_args.remove(libxc)
+
+
 for flag, name in [(noblas, 'GPAW_WITHOUT_BLAS'),
                    (nolibxc, 'GPAW_WITHOUT_LIBXC'),
                    (mpi, 'PARALLEL'),
@@ -320,26 +453,7 @@ class build_ext(_build_ext):
         super().run()
 
     def build_extensions(self):
-        # Override the compiler executables
-        # A hack to change the used compiler and linker, inspired by
-        # https://shwina.github.io/custom-compiler-linker-extensions/
-        for (name, my_args) in [('compiler', compiler_args),
-                                ('compiler_so', compiler_args),
-                                ('linker_so', linker_so_args),
-                                ('linker_exe', linker_exe_args)]:
-            new_args = []
-            old_args = getattr(self.compiler, name)
-            # Set executable
-            if compiler is not None:
-                new_args += [compiler]
-            else:
-                new_args += [old_args[0]]
-            # Set args
-            if my_args is not None:
-                new_args += my_args
-            else:
-                new_args += old_args[1:]
-            self.compiler.set_executable(name, new_args)
+        set_compiler_executables(self.compiler)
 
         super().build_extensions()
 
