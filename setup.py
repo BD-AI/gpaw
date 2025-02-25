@@ -82,14 +82,16 @@ gpu_include_dirs = []
 parallel_python_interpreter = False
 compiler = None
 mpi = None
-noblas = False
-nolibxc = False
 fftw = False
 scalapack = False
 libvdwxc = False
 elpa = False
 gpu = False
 intelmkl = False
+
+# If these are not defined, we try to resolve default values for them
+noblas = None
+nolibxc = None
 
 # Advanced:
 # If these are defined, they replace
@@ -316,7 +318,7 @@ def test_libxc() -> bool:
     void no_op(int _) { return; }  // Suppress -Wunused-variable
 
     int main(int argc, char *argv[]) {
-        // Linker would fail if `XC_MAJOR_VERSION` isn't defined
+        // Compiler would fail if `XC_MAJOR_VERSION` isn't defined
         no_op(XC_MAJOR_VERSION);
         return 0;
     }
@@ -350,36 +352,21 @@ class MissingLibraryWarning(UserWarning):
     pass
 
 
-# Automated checks: set `noblas` and `nolibxc` where appropriate
+# Automated checks: resolve defaults for `noblas` and `nolibxc` where
+# appropriate
 
-if not noblas:
+if noblas is None:
     noblas = not test_blas()
-    if noblas:  # Cleanup: remove stale refrerences to BLAS
+    if noblas:
         warnings.warn('cannot link against BLAS (see above error), '
                       'setting `noblas = True`',
                       MissingLibraryWarning)
-        try:  # Dynamic link
-            libraries.remove('blas')
-        except ValueError:
-            pass
-if not nolibxc:
+if nolibxc is None:
     nolibxc = not test_libxc()
-    if nolibxc:  # Cleanup: remove stale refrerences to LibXC
+    if nolibxc:
         warnings.warn('cannot link against LibXC (see above error), '
                       'setting `nolibxc = True`',
                       MissingLibraryWarning)
-        # Dynamic link
-        try:
-            libraries.remove('xc')
-        except ValueError:
-            pass
-        # Static link
-        for libxc in [
-            static_lib for static_lib in extra_link_args
-            if os.path.basename(static_lib) == 'libxc.a'
-        ]:
-            extra_link_args.remove(libxc)
-
 
 for flag, name in [(noblas, 'GPAW_WITHOUT_BLAS'),
                    (nolibxc, 'GPAW_WITHOUT_LIBXC'),
@@ -409,13 +396,27 @@ if gpu:
     sources += Path('c/gpu').glob('*.c')
 sources += Path('c/xc').glob('*.c')
 sources.remove(Path('c/main.c'))  # For gpaw-python executable only
-if nolibxc:
+if nolibxc:  # Cleanup: remove stale refrerences to LibXC
     for name in ['libxc.c', 'm06l.c',
                  'tpss.c', 'revtpss.c', 'revtpss_c_pbe.c',
                  'xc_mgga.c']:
         sources.remove(Path(f'c/xc/{name}'))
-    if 'xc' in libraries:
+    # Dynamic link
+    try:
         libraries.remove('xc')
+    except ValueError:
+        pass
+    # Static link
+    for libxc in [
+        static_lib for static_lib in extra_link_args
+        if os.path.basename(static_lib) == 'libxc.a'
+    ]:
+        extra_link_args.remove(libxc)
+if noblas:  # Cleanup: remove stale refrerences to BLAS
+    try:  # Dynamic link
+        libraries.remove('blas')
+    except ValueError:
+        pass
 
 # Make build process deterministic (for "reproducible build")
 sources = [str(source) for source in sources]
