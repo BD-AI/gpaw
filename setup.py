@@ -299,7 +299,8 @@ def try_compiling(
                                          c_out_path,
                                          extra_preargs=extra_compile_args)
         except Exception as e:
-            traceback.print_exception(e, file=sys.stderr)
+            traceback.print_exception(type(e), e, e.__traceback__,
+                                      file=sys.stderr)
             return False
         else:
             return True
