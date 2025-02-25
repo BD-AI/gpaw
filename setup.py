@@ -295,9 +295,9 @@ def try_compiling(
                 obj_files = compiler.compile([c_file_path],
                                              output_dir=tmpdir,
                                              extra_preargs=extra_compile_args)
-                compiler.link_executable([*obj_files, *extra_link_args],
+                compiler.link_executable(obj_files,
                                          c_out_path,
-                                         extra_preargs=extra_compile_args)
+                                         extra_preargs=extra_link_args)
         except Exception as e:
             traceback.print_exception(type(e), e, e.__traceback__,
                                       file=sys.stderr)
@@ -313,11 +313,11 @@ def test_libxc() -> bool:
     """
     #include "xc.h"
 
-    void no_op(const char *_) { return; }  // Suppress -Wunused-variable
+    void no_op(int _) { return; }  // Suppress -Wunused-variable
 
     int main(int argc, char *argv[]) {
-        // Linker would fail if `xc_version_string()` isn't found
-        no_op(xc_version_string());
+        // Linker would fail if `XC_MAJOR_VERSION` isn't defined
+        no_op(XC_MAJOR_VERSION);
         return 0;
     }
     """
@@ -326,25 +326,38 @@ def test_libxc() -> bool:
 @try_compiling
 def test_blas() -> bool:
     """
-    #include "cblas.h"
+    // For some reasons GPAW doesn't seem to use any of the BLAS header
+    // files (e.g. 'cblas.h' and 'f77blas.h'), but instead declares
+    // them explicitly (e.g. 'c/blas.c');
+    // do as the Romans do
+    #ifdef GPAW_NO_UNDERSCORE_BLAS
+    #  define dnrm2_  dnrm2
+    #endif
+
+    double dnrm2_(int n, double *vec, int stride);
 
     void no_op(double _) { return; }  // Suppress -Wunused-variable
 
     int main(int argc, char *argv[]) {
-        // Linker would fail if `cblas_dnrm2()` isn't found
+        // Linker would fail if `dnrm2_()` isn't found
         double vec[2] = { 3., 4. };
-        no_op(cblas_dnrm2(2, vec, 1));
+        no_op(dnrm2_(2, vec, 1));
     }
     """
 
-# Automated checks: set `noblas` and `nolibxc` where appropriate
 
+class MissingLibraryWarning(UserWarning):
+    pass
+
+
+# Automated checks: set `noblas` and `nolibxc` where appropriate
 
 if not noblas:
     noblas = not test_blas()
     if noblas:  # Cleanup: remove stale refrerences to BLAS
         warnings.warn('cannot link against BLAS (see above error), '
-                      'setting `noblas = True`')
+                      'setting `noblas = True`',
+                      MissingLibraryWarning)
         try:  # Dynamic link
             libraries.remove('blas')
         except ValueError:
@@ -353,7 +366,8 @@ if not nolibxc:
     nolibxc = not test_libxc()
     if nolibxc:  # Cleanup: remove stale refrerences to LibXC
         warnings.warn('cannot link against LibXC (see above error), '
-                      'setting `nolibxc = True`')
+                      'setting `nolibxc = True`',
+                      MissingLibraryWarning)
         # Dynamic link
         try:
             libraries.remove('xc')
