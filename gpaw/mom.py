@@ -7,9 +7,7 @@ See:
 """
 
 import numpy as np
-
 from ase.units import Ha
-
 from gpaw.occupations import FixedOccupationNumbers, ParallelLayout
 from scipy.optimize import linear_sum_assignment
 

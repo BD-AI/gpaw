@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
+
 def brute_force_permutation(D_ij):
     from itertools import permutations
     ndim = D_ij.shape[0]
@@ -10,7 +11,7 @@ def brute_force_permutation(D_ij):
     for perm in permutations(seq):
         perm_arr = np.array(perm)
         P = np.eye(ndim)[:, perm]
-        trace = np.trace(P@D_ij)
+        trace = np.trace(P @ D_ij)
         trace_list.append(trace)
         perm_list.append(perm)
 
@@ -19,7 +20,7 @@ def brute_force_permutation(D_ij):
 
     idx_min = np.argmin(trace_arr)
     sidx = perm_arr[idx_min]
-    
+
     return sidx, perm_arr, trace_arr
 
 
@@ -32,14 +33,13 @@ def test_simple():
     assert np.allclose(sidx_bf, sref)
     assert np.allclose(sidx, sidx_bf)
 
+
 def test_random():
     nsample = 100
     ndim = 5
     np.random.seed(124567)
 
-    for nn, O_ij in enumerate(np.random.uniform(0., 1., size=(nsample,ndim,ndim))):
-        if nn%10 == 0:
-            print(nn)
+    for O_ij in np.random.uniform(0., 1., size=(nsample, ndim, ndim)):
         D_ij = 1. - O_ij
         sidx = linear_sum_assignment(D_ij)[1]
         sidx_bf, perms, traces = brute_force_permutation(D_ij)
