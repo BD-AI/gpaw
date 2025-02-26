@@ -3,6 +3,7 @@ import pytest
 from ase.build import molecule
 from gpaw import GPAW, restart
 from gpaw.mom import prepare_mom_calculation
+from scipy.optimize import linear_sum_assignment
 
 
 @pytest.mark.mom
@@ -17,6 +18,8 @@ def test_mom_fd_energy(in_tmp_dir):
                 h=0.24,
                 xc='PBE',
                 spinpol=True,
+                eigensolver={'name': 'dav', 'niter': 5}, 
+                mixer= {"method": "fullspin", "backend": "pulay", "beta": 0.05, "nmaxold": 5, "weight":1.0},
                 convergence={'energy': 100,
                              'density': 1e-4,
                              'eigenstates': 100,
@@ -48,8 +51,10 @@ def test_mom_fd_energy(in_tmp_dir):
         occ.initialize_reference_orbitals()
         for kpt in calc.wfs.kpt_u:
             f_sn = calc.get_occupation_numbers(spin=kpt.s)
-            unoccupied = [True for i in range(len(f_sn))]
-            P = occ.calculate_weights(kpt, 1.0, unoccupied)
+            O_ij = occ.calculate_overlaps(kpt)
+            D_ij = 1. - np.abs(O_ij)
+            sidx = linear_sum_assignment(D_ij)[1]
+            P = f_sn[sidx]
             assert (np.allclose(P, f_sn))
 
         dE = E_es - E_gs
