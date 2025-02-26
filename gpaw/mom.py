@@ -14,11 +14,11 @@ from gpaw.occupations import FixedOccupationNumbers, ParallelLayout
 
 
 def hungarian_algorithm(D_in):
-    # https://en.wikipedia.org/wiki/Hungarian_algorithm 
+    # https://en.wikipedia.org/wiki/Hungarian_algorithm
     # find permutation that minimizes tr(PD)
 
     D = D_in.copy()
-    N = D.shape[0]
+    # N = D.shape[0]
 
     # substract minimum element in each row from the row
     D -= D.min(axis=0)[None, :]
@@ -27,11 +27,11 @@ def hungarian_algorithm(D_in):
     D -= D.min(axis=1)[:, None]
 
     # calculate permutation
-    #sidx = np.argmin(D, axis=1)
+    # sidx = np.argmin(D, axis=1)
 
     # check that we have no conflicts:
     # each index must appear once
-    #assert np.allclose(np.sort(sidx), np.arange(N))
+    # assert np.allclose(np.sort(sidx), np.arange(N))
 
     sidx = np.argsort(np.argmin(D, axis=0))
 
@@ -229,16 +229,12 @@ class OccupationsMOM:
             self.wf = {}
             self.p_an = {}
             for kpt in self.wfs.kpt_u:
-                self.wf[kpt.s] = {}
-                self.p_an[kpt.s] = {}
-                for f_n_unique in self.f_sn_unique[kpt.s]:
-                    occupied = self.f_sn_unique[kpt.s][f_n_unique]
-                    # Pseudo wave functions
-                    self.wf[kpt.s][f_n_unique] = kpt.psit_nG[occupied].copy()
-                    # Atomic contributions times projector overlaps
-                    self.p_an[kpt.s][f_n_unique] = \
-                        {a: np.dot(self.wfs.setups[a].dO_ii, P_ni[occupied].T)
-                         for a, P_ni in kpt.P_ani.items()}
+                # Pseudo wave functions
+                self.wf[kpt.s] = kpt.psit_nG[:].copy()
+                # Atomic contributions times projector overlaps
+                self.p_an[kpt.s] = \
+                    {a: np.dot(self.wfs.setups[a].dO_ii, P_ni[:].T)
+                     for a, P_ni in kpt.P_ani.items()}
 
         self.initialized = True
 
@@ -259,8 +255,8 @@ class OccupationsMOM:
                 # with biggest weights
                 if self.update_numbers:
                     O_ij = self.calculate_overlaps(kpt)
-                    D_ij = 1. - O_ij 
-                    sidx = hungarian_algorithm(D_ij) 
+                    D_ij = 1. - O_ij
+                    sidx = hungarian_algorithm(D_ij)
                     f_sn[kpt.s] = self.numbers[kpt.s][sidx].copy()
         else:
             f_sn = self.numbers.copy()
@@ -279,13 +275,11 @@ class OccupationsMOM:
 
         return f_sn
 
-
     def calculate_overlaps(self, kpt):
         if self.wfs.mode == 'lcao':
             O = np.dot(self.c_ref[kpt.s].conj(),
                        np.dot(kpt.S_MM, kpt.C_nM[:].T))
         else:
-            
             # Pseudo wave function overlaps
             O = self.wfs.integrate(self.wf[kpt.s][:][:],
                                    kpt.psit_nG[:][:], True)
@@ -301,33 +295,6 @@ class OccupationsMOM:
             O += O_corr
 
         return O
-
-    def calculate_weights(self, kpt, f_n_unique, unoccupied):
-        if self.wfs.mode == 'lcao':
-            O = np.dot(self.c_ref[kpt.s][f_n_unique].conj(),
-                       np.dot(kpt.S_MM, kpt.C_nM[unoccupied].T))
-        else:
-            # Pseudo wave function overlaps
-            O = self.wfs.integrate(self.wf[kpt.s][f_n_unique][:],
-                                   kpt.psit_nG[unoccupied][:], True)
-
-            # Atomic contributions
-            O_corr = np.zeros_like(O)
-            for a, p_a in self.p_an[kpt.s][f_n_unique].items():
-                O_corr += np.dot(kpt.P_ani[a][unoccupied].conj(), p_a).T
-            O_corr = np.ascontiguousarray(O_corr)
-            self.wfs.gd.comm.sum(O_corr)
-
-            # Sum pseudo wave and atomic contributions
-            O += O_corr
-
-        if self.use_projections:
-            P = np.sum(abs(O)**2, axis=0)
-            P = P**0.5
-        else:
-            P = np.amax(abs(O), axis=0)
-
-        return P
 
     def find_hole_and_excited_orbitals(self, f_sn, kpt):
         # Zero-width occupations for ground state
@@ -356,15 +323,3 @@ class OccupationsMOM:
         gauss /= sum(gauss)
 
         return mask, gauss
-
-    def find_unique_occupation_numbers(self):
-        f_sn_unique = {}
-        for kpt in self.wfs.kpt_u:
-            f_sn_unique[kpt.s] = {}
-            f_n = self.numbers[kpt.s]
-
-            for f_n_unique in np.unique(f_n):
-                if f_n_unique >= 1.0e-10:
-                    f_sn_unique[kpt.s][f_n_unique] = f_n == f_n_unique
-
-        return f_sn_unique
