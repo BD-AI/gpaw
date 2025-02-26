@@ -194,7 +194,8 @@ class OccupationsMOM:
             return
 
         # Initialize MOM reference orbitals for each equally
-        # occupied subspace separately
+        # occupied subspace separately : XXX has changed
+        self.f_sn0 = self.numbers.copy()  
         if self.wfs.mode == 'lcao':
             self.c_ref = {}
             for kpt in self.wfs.kpt_u:
@@ -227,12 +228,19 @@ class OccupationsMOM:
                 # Compute weights with respect to each equally occupied
                 # subspace of the reference orbitals and occupy orbitals
                 # with biggest weights
+                O_ij = self.calculate_overlaps(kpt)
+                D_ij = 1. - np.abs(O_ij)
+                # https://en.wikipedia.org/wiki/Hungarian_algorithm
+                sidx = linear_sum_assignment(D_ij)[1]
+                
+                # f_sn0 is the occupation number corresponding to reference wf
+                f_sn[kpt.s] = self.f_sn0[kpt.s][sidx]
+                print('ref', kpt.s, ':', self.f_sn0[kpt.s])
+                print('scf', kpt.s, ':', f_sn[kpt.s])
+
                 if self.update_numbers:
-                    O_ij = self.calculate_overlaps(kpt)
-                    D_ij = 1. - O_ij
-                    # https://en.wikipedia.org/wiki/Hungarian_algorithm
-                    sidx = linear_sum_assignment(D_ij)[1]
-                    f_sn[kpt.s] = self.numbers[kpt.s][sidx].copy()
+                    self.numbers[kpt.s] = f_sn[kpt.s].copy()
+
         else:
             f_sn = self.numbers.copy()
 
