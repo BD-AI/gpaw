@@ -269,11 +269,17 @@ def get_compiler() -> CCompiler:
     compiler = new_compiler()
     customize_compiler(compiler)
     set_compiler_executables(compiler)
-    compiler.set_library_dirs(library_dirs)
-    compiler.set_include_dirs(include_dirs)
-    compiler.set_runtime_library_dirs(runtime_library_dirs)
+    for name, dirs in [  # Convert Path objects to str
+        ('library_dirs', library_dirs),
+        ('include_dirs', include_dirs),
+        ('runtime_library_dirs', runtime_library_dirs),
+    ]:
+        dirs = [str(dname) for dname in dirs]
+        getattr(compiler, 'set_' + name)(dirs)
     compiler.set_libraries(libraries)
     for macro, value in define_macros:
+        if macro in undef_macros:
+            continue
         compiler.define_macro(macro, value)
     for macro in undef_macros:
         compiler.undefine_macro(macro)
