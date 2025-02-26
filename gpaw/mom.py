@@ -13,6 +13,31 @@ from ase.units import Ha
 from gpaw.occupations import FixedOccupationNumbers, ParallelLayout
 
 
+def hungarian_algorithm(D_in):
+    # https://en.wikipedia.org/wiki/Hungarian_algorithm 
+    # find permutation that minimizes tr(PD)
+
+    D = D_in.copy()
+    N = D.shape[0]
+
+    # substract minimum element in each row from the row
+    D -= D.min(axis=0)[None, :]
+
+    # repeat for each column
+    D -= D.min(axis=1)[:, None]
+
+    # calculate permutation
+    #sidx = np.argmin(D, axis=1)
+
+    # check that we have no conflicts:
+    # each index must appear once
+    #assert np.allclose(np.sort(sidx), np.arange(N))
+
+    sidx = np.argsort(np.argmin(D, axis=0))
+
+    return sidx
+
+
 def prepare_mom_calculation(calc,
                             atoms,
                             numbers,
@@ -196,14 +221,10 @@ class OccupationsMOM:
 
         # Initialize MOM reference orbitals for each equally
         # occupied subspace separately
-        self.f_sn_unique = self.find_unique_occupation_numbers()
         if self.wfs.mode == 'lcao':
             self.c_ref = {}
             for kpt in self.wfs.kpt_u:
-                self.c_ref[kpt.s] = {}
-                for f_n_unique in self.f_sn_unique[kpt.s]:
-                    occupied = self.f_sn_unique[kpt.s][f_n_unique]
-                    self.c_ref[kpt.s][f_n_unique] = kpt.C_nM[occupied].copy()
+                self.c_ref[kpt.s] = kpt.C_nM[:].copy()
         else:
             self.wf = {}
             self.p_an = {}
@@ -236,20 +257,11 @@ class OccupationsMOM:
                 # Compute weights with respect to each equally occupied
                 # subspace of the reference orbitals and occupy orbitals
                 # with biggest weights
-                for f_n_unique in self.f_sn_unique[kpt.s]:
-                    occupied = self.f_sn_unique[kpt.s][f_n_unique]
-                    n_occ = len(f_sn[kpt.s][occupied])
-                    unoccupied = f_sn[kpt.s] == 0
-
-                    P = np.zeros(len(f_sn[kpt.s]))
-                    P[unoccupied] = self.calculate_weights(kpt,
-                                                           f_n_unique,
-                                                           unoccupied)
-                    P_max = np.argpartition(P, -n_occ)[-n_occ:]
-                    f_sn[kpt.s][P_max] = f_n_unique
-
                 if self.update_numbers:
-                    self.numbers[kpt.s] = f_sn[kpt.s].copy()
+                    O_ij = self.calculate_overlaps(kpt)
+                    D_ij = 1. - O_ij 
+                    sidx = hungarian_algorithm(D_ij) 
+                    f_sn[kpt.s] = self.numbers[kpt.s][sidx].copy()
         else:
             f_sn = self.numbers.copy()
 
@@ -266,6 +278,29 @@ class OccupationsMOM:
                     f_sn[kpt.s] = f_sn_gs.copy()
 
         return f_sn
+
+
+    def calculate_overlaps(self, kpt):
+        if self.wfs.mode == 'lcao':
+            O = np.dot(self.c_ref[kpt.s].conj(),
+                       np.dot(kpt.S_MM, kpt.C_nM[:].T))
+        else:
+            
+            # Pseudo wave function overlaps
+            O = self.wfs.integrate(self.wf[kpt.s][:][:],
+                                   kpt.psit_nG[:][:], True)
+
+            # Atomic contributions
+            O_corr = np.zeros_like(O)
+            for a, p_a in self.p_an[kpt.s].items():
+                O_corr += np.dot(kpt.P_ani[a][:].conj(), p_a).T
+            O_corr = np.ascontiguousarray(O_corr)
+            self.wfs.gd.comm.sum(O_corr)
+
+            # Sum pseudo wave and atomic contributions
+            O += O_corr
+
+        return O
 
     def calculate_weights(self, kpt, f_n_unique, unoccupied):
         if self.wfs.mode == 'lcao':
