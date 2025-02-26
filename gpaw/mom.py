@@ -11,31 +11,7 @@ import numpy as np
 from ase.units import Ha
 
 from gpaw.occupations import FixedOccupationNumbers, ParallelLayout
-
-
-def hungarian_algorithm(D_in):
-    # https://en.wikipedia.org/wiki/Hungarian_algorithm
-    # find permutation that minimizes tr(PD)
-
-    D = D_in.copy()
-    # N = D.shape[0]
-
-    # substract minimum element in each row from the row
-    D -= D.min(axis=0)[None, :]
-
-    # repeat for each column
-    D -= D.min(axis=1)[:, None]
-
-    # calculate permutation
-    # sidx = np.argmin(D, axis=1)
-
-    # check that we have no conflicts:
-    # each index must appear once
-    # assert np.allclose(np.sort(sidx), np.arange(N))
-
-    sidx = np.argsort(np.argmin(D, axis=0))
-
-    return sidx
+from scipy.optimize import linear_sum_assignment
 
 
 def prepare_mom_calculation(calc,
@@ -256,7 +232,8 @@ class OccupationsMOM:
                 if self.update_numbers:
                     O_ij = self.calculate_overlaps(kpt)
                     D_ij = 1. - O_ij
-                    sidx = hungarian_algorithm(D_ij)
+                    # https://en.wikipedia.org/wiki/Hungarian_algorithm
+                    sidx = linear_sum_assignment(D_ij)[1]
                     f_sn[kpt.s] = self.numbers[kpt.s][sidx].copy()
         else:
             f_sn = self.numbers.copy()
