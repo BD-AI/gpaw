@@ -18,8 +18,6 @@ def test_mom_fd_energy(in_tmp_dir):
                 h=0.24,
                 xc='PBE',
                 spinpol=True,
-                eigensolver={'name': 'dav', 'niter': 5}, 
-                mixer= {"method": "fullspin", "backend": "pulay", "beta": 0.05, "nmaxold": 5, "weight":1.0},
                 convergence={'energy': 100,
                              'density': 1e-4,
                              'eigenstates': 100,
