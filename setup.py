@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # Copyright (C) 2003-2020  CAMP
 # Please see the accompanying LICENSE file for further information.
+from __future__ import annotations
 
 import functools
 import os
@@ -10,13 +11,14 @@ import sys
 import tempfile
 import textwrap
 import traceback
-import typing
 import warnings
 from pathlib import Path
 from subprocess import run
 from sysconfig import get_config_var, get_platform
+from typing import Any, Callable
 
 from distutils.ccompiler import new_compiler, CCompiler
+from distutils.errors import CCompilerError
 from distutils.sysconfig import customize_compiler
 from setuptools import Extension, find_packages, setup
 from setuptools.command.build_ext import build_ext as _build_ext
@@ -287,8 +289,10 @@ def get_compiler() -> CCompiler:
 
 
 def try_compiling(
-    func: typing.Callable[[], typing.Any],
-) -> typing.Callable[[], bool]:
+    func: Callable[..., Any],
+    catch_exceptions: (
+        type[Exception] | tuple[type[Exception], ...]) = CCompilerError,
+) -> Callable[[], bool]:
     @functools.wraps(func)
     def wrapper():
         try:
@@ -306,7 +310,7 @@ def try_compiling(
                 compiler.link_executable(obj_files,
                                          c_out_path,
                                          extra_preargs=extra_link_args)
-        except Exception as e:
+        except catch_exceptions as e:
             traceback.print_exception(type(e), e, e.__traceback__,
                                       file=sys.stderr)
             return False
