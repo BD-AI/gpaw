@@ -67,16 +67,16 @@ which maximizes the overlap with the current iteration:
 .. math::
    :label: eq:mommaxoverlap
 
-    \max_{\mathcal P} \text{Tr} \left( P_{ln} |O_{nm}^{(k)}| \right)
+    \max_{\mathcal P} \text{Tr} \left( \mathcal P |O_{nm}^{(k)}| \right) \rightarrow \mathcal P^\text{max}
 
 The new occupation numbers `f_{n}^{(k)}` for this iteration are
 than the permutation of the set of reference occupation numbers:
 
 .. math::
 
-    f_{m}^{(k)} = \sum_n P_{mn} f_{n}^0,
+    f_{m}^{(k)} = \sum_n P_{mn}^\text{max} f_{n}^0,
 
-where `P_{mn}` is the matrix representation of the permutation.
+where `P_{mn}^\text{max}` is the matrix representation of the permutation `\mathcal P^\text{max}` maximizing the overlaps.
 
 
 In :ref:`plane-waves<manual_mode>` or :ref:`finite-difference <manual_stencils>`
