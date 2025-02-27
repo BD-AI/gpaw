@@ -70,7 +70,7 @@ which maximizes the overlap with the current iteration:
     \max_{\mathcal P} \text{Tr} \left( \mathcal P |O_{nm}^{(k)}| \right) \rightarrow \mathcal P^\text{max}
 
 The new occupation numbers `f_{n}^{(k)}` for this iteration are
-than the permutation of the set of reference occupation numbers:
+then the permutation of the set of reference occupation numbers:
 
 .. math::
 
