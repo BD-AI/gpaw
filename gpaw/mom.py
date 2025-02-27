@@ -15,7 +15,6 @@ from scipy.optimize import linear_sum_assignment
 def prepare_mom_calculation(calc,
                             atoms,
                             numbers,
-                            use_projections=True,
                             update_numbers=True,
                             use_fixed_occupations=False,
                             width=0.0,
@@ -30,14 +29,6 @@ def prepare_mom_calculation(calc,
     numbers: list (len=nspins) of lists (len=nbands)
         Occupation numbers (in the range from 0 to 1). Used
         for the initialization of the MOM reference orbitals.
-    use_projections: bool
-        If True (default), the occupied orbitals at iteration k are
-        chosen as the orbitals ``|psi^(k)_m>`` with the biggest
-        weights ``P_m`` evaluated as the projections onto the manifold
-        of reference orbitals ``|psi_n>``: ``P_m = (Sum_n(|O_nm|^2))^0.5
-        (O_nm = <psi_n|psi^(k)_m>)`` see :doi:`10.1021/acs.jctc.7b00994`.
-        If False, the weights are evaluated as: ``P_m = max_n(|O_nm|)``,
-        see :doi:`10.1021/acs.jctc.0c00488`.
     update_numbers: bool
         If True (default), 'numbers' gets updated with the calculated
         occupation numbers, and when changing atomic positions
@@ -75,7 +66,6 @@ def prepare_mom_calculation(calc,
 
     occ_mom = OccupationsMOM(calc.wfs,
                              numbers,
-                             use_projections,
                              update_numbers,
                              use_fixed_occupations,
                              width,
@@ -103,7 +93,6 @@ class OccupationsMOM:
     def __init__(self,
                  wfs,
                  numbers,
-                 use_projections=False,
                  update_numbers=True,
                  use_fixed_occupations=False,
                  width=0.0,
@@ -111,7 +100,6 @@ class OccupationsMOM:
                  width_increment=0.0):
         self.wfs = wfs
         self.numbers = np.array(numbers)
-        self.use_projections = use_projections
         self.update_numbers = update_numbers
         self.use_fixed_occupations = use_fixed_occupations
         self.width = width / Ha
@@ -131,7 +119,6 @@ class OccupationsMOM:
     def todict(self):
         dct = {'name': self.name,
                'numbers': self.numbers,
-               'use_projections': self.use_projections,
                'update_numbers': self.update_numbers,
                'use_fixed_occupations': self.use_fixed_occupations}
         if self.width != 0.0:
