@@ -194,7 +194,6 @@ class OccupationsMOM:
             return
 
         # Initialize MOM reference orbitals for each equally
-        # occupied subspace separately : XXX has changed
         self.f_sn0 = self.numbers.copy()
         if self.wfs.mode == 'lcao':
             self.c_ref = {}
@@ -247,7 +246,8 @@ class OccupationsMOM:
                 # fails because projections differ from 1.0 for fully
                 # occupied orbitals
 
-                # map to the initially occupations instead
+                # map to the initial occupations instead
+                # as in previous implementation
                 f_sn[kpt.s] = self.f_sn0[kpt.s][col_ind]
 
                 if self.update_numbers:
