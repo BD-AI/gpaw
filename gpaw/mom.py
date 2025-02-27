@@ -236,10 +236,19 @@ class OccupationsMOM:
 
                 # compute the sequence P which sorts the new orbitals such
                 # that the overlap is maximized
-                P = linear_sum_assignment(D_ij)[1]
+                row_ind, col_ind = linear_sum_assignment(D_ij)
+                # evaluation of projections
+                # P = np.abs(O_ij)[row_ind, col_ind]
 
-                # f_sn0 is the occupation number corresponding to reference wf
-                f_sn[kpt.s] = self.f_sn0[kpt.s][P]
+                # set new occupations corresponding to maximum overlap
+                # for occupied orbitals only
+                # occupied = self.f_sn0[kpt.s] > 1e-10
+                # f_sn[kpt.s][occupied] = P[occupied]
+                # fails because projections differ from 1.0 for fully
+                # occupied orbitals
+
+                # map to the initially occupations instead
+                f_sn[kpt.s] = self.f_sn0[kpt.s][col_ind]
 
                 if self.update_numbers:
                     self.numbers[kpt.s] = f_sn[kpt.s].copy()
