@@ -57,28 +57,27 @@ approaches) and [#momgpaw2]_ (LCAO approach).
 The orbitals `\{|\psi_{i}\rangle\}` used as initial guess for an
 excited-state calculation are taken as fixed reference orbitals
 for MOM. The implementation in GPAW supports the
-use of fractional occupation numbers. Let `\{|\psi_{n}\rangle\}_{s}`
-be a subspace of `N` initial guess orbitals with occupation
-number `f_{s}` and `\{|\psi_{m}^{(k)}\rangle\}` the orbitals
+use of fractional occupation numbers. Let `\{|\psi_{n}\rangle\}`
+be the space of  `N` initial guess orbitals with occupation
+number `f_{n}^0` and `\{|\psi_{m}^{(k)}\rangle\}` the orbitals
 determined at iteration `k` of the wave-function optimization.
-An occupation number of `f_{s}` is given to the first `N`
-orbitals with the biggest numerical weights, evaluated as
-[#dongmom]_:
+We compute the permutation `\mathcal P` of the reference orbitals
+which maximizes the overlap with the current iteration: 
 
 .. math::
    :label: eq:mommaxoverlap
 
-    P_{m}^{(k)} = \max_{n}\left( |O_{nm}^{(k)}| \right)
+    \max_{\mathcal P} \text{Tr} \left( P_{ln} |O_{nm}^{(k)}| \right)
 
-where `O_{nm}^{(k)} = \langle\psi_n | \psi_{m}^{(k)}\rangle`.
-Alternatively, the numerical weights can be evaluated as
-the following projections onto the manifold `\{|\psi_{n}\rangle\}_{s}`
-[#imom]_:
+The new occupation numbers `f_{n}^{(k)}` for this iteration are
+than the permutation of the set of reference occupation numbers:
 
 .. math::
-   :label: eq:momprojections
 
-    P_{m}^{(k)} = \left(\sum_{n=1}^{N}  |O_{nm}^{(k)}|^{2} \right)^{1/2}
+    f_{m}^{(k)} = \sum_n P_{mn} f_{n}^0,
+
+where `P_{mn}` is the matrix representation of the permutation.
+
 
 In :ref:`plane-waves<manual_mode>` or :ref:`finite-difference <manual_stencils>`
 modes, the elements of the overlap matrix are calculated from:
@@ -135,12 +134,6 @@ channel 1.
 
 The default is to use eq. :any:`eq:mommaxoverlap` to compute
 the numerical weights used to assign the occupation numbers.
-This was found to be more stable in the presence of diffuse
-virtual orbitals [#dongmom]_. In order to use eq. :any:`eq:momprojections`,
-instead, corresponding to the original MOM approach [#imom]_,
-one has to specify::
-
-  mom.prepare_mom_calculation(..., use_projections=True, ...)
 
 .. autofunction:: gpaw.mom.prepare_mom_calculation
 
@@ -326,10 +319,6 @@ References
 .. [#imom]     G. M. J. Barca, A. T. B. Gilbert, P. M. W. Gill
                :doi:`Simple Models for Difficult Electronic Excitations <10.1021/acs.jctc.7b00994>`,
                *J. Chem. Theory Comput.*, **14** 1501-1509 (2018).
-
-.. [#dongmom]  X. Dong, A. D. Mahler, E. M. Kempfer-Robertson, L. M. Thompson
-               :doi:`Global Elucidation of Self-Consistent Field Solution Space Using Basin Hopping <10.1021/acs.jctc.0c00488>`,
-               *J. Chem. Theory Comput.*, **16** 5635−5644 (2020).
 
 .. [#spinpur]  T. Ziegler, A. Rauk, E. J. Baerends
                :doi:`On the calculation of multiplet energies by the hartree-fock-slater method <10.1007/BF00551551>`
