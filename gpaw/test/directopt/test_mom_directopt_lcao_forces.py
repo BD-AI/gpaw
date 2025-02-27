@@ -5,7 +5,6 @@ from gpaw import GPAW, restart
 from gpaw.mom import prepare_mom_calculation
 from gpaw.directmin.etdm_lcao import LCAOETDM
 from gpaw.directmin.tools import excite
-from scipy.optimize import linear_sum_assignment
 
 
 @pytest.mark.mom
@@ -48,12 +47,11 @@ def test_mom_directopt_lcao_forces(in_tmp_dir):
     # Test overlaps
     calc.wfs.occupations.initialize_reference_orbitals()
     for kpt in calc.wfs.kpt_u:
-        f_n = calc.get_occupation_numbers(spin=kpt.s)
-        O_ij = calc.wfs.occupations.calculate_overlaps(kpt)
-        D_ij = 1. - np.abs(O_ij)
-        P = linear_sum_assignment(D_ij)[1]
-        f_n_new = f_n[P].copy()
-        assert (np.allclose(f_n_new, f_n))
+        f_sn[kpt.s] = calc.get_occupation_numbers(spin=kpt.s)
+
+    calc.wfs.occupations.f_sn0 = np.array(f_sn)
+    f_sn_new = calc.wfs.occupations.update_occupations()
+    assert (np.allclose(f_sn_new, f_sn))
 
     calc.write('co.gpw', mode='all')
 

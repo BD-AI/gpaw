@@ -3,7 +3,6 @@ import pytest
 from ase.build import molecule
 from gpaw import GPAW, restart
 from gpaw.mom import prepare_mom_calculation
-from scipy.optimize import linear_sum_assignment
 
 
 @pytest.mark.mom
@@ -48,12 +47,11 @@ def test_mom_fd_energy(in_tmp_dir):
         # Test overlaps
         occ.initialize_reference_orbitals()
         for kpt in calc.wfs.kpt_u:
-            f_sn = calc.get_occupation_numbers(spin=kpt.s)
-            O_ij = occ.calculate_overlaps(kpt)
-            D_ij = 1. - np.abs(O_ij)
-            P = linear_sum_assignment(D_ij)[1]
-            f_sn_new = f_sn[P]
-            assert (np.allclose(f_sn_new, f_sn))
+            f_sn[kpt.s] = calc.get_occupation_numbers(spin=kpt.s)
+
+        occ.f_sn0 = np.array(f_sn)
+        f_sn_new = occ.update_occupations()
+        assert (np.allclose(f_sn_new, f_sn))
 
         dE = E_es - E_gs
         print(s, dE)

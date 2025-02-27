@@ -4,7 +4,6 @@ from ase import Atoms
 
 from gpaw import GPAW
 from gpaw.mom import prepare_mom_calculation
-from scipy.optimize import linear_sum_assignment
 
 
 @pytest.mark.mom
@@ -38,12 +37,11 @@ def test_mom_lcao_forces(in_tmp_dir):
     # Test overlaps
     occ.initialize_reference_orbitals()
     for kpt in calc.wfs.kpt_u:
-        f_n = calc.get_occupation_numbers(spin=kpt.s)
-        O_ij = occ.calculate_overlaps(kpt)
-        D_ij = 1. - np.abs(O_ij)
-        P = linear_sum_assignment(D_ij)[1]
-        f_n_new = f_n[P]
-        assert (np.allclose(f_n_new, f_n))
+        f_sn[kpt.s] = calc.get_occupation_numbers(spin=kpt.s)
+
+    occ.f_sn0 = np.array(f_sn)
+    f_sn_new = occ.update_occupations()
+    assert (np.allclose(f_sn_new, f_sn))
 
     E = []
     p = atoms.positions.copy()
