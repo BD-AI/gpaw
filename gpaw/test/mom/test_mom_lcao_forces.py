@@ -41,9 +41,9 @@ def test_mom_lcao_forces(in_tmp_dir):
         f_n = calc.get_occupation_numbers(spin=kpt.s)
         O_ij = occ.calculate_overlaps(kpt)
         D_ij = 1. - np.abs(O_ij)
-        sidx = linear_sum_assignment(D_ij)[1]
-        P = f_n[sidx]
-        assert (np.allclose(P, f_n))
+        P = linear_sum_assignment(D_ij)[1]
+        f_n_new = f_n[P]
+        assert (np.allclose(f_n_new, f_n))
 
     E = []
     p = atoms.positions.copy()

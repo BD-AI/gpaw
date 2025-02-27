@@ -225,16 +225,21 @@ class OccupationsMOM:
         if not self.use_fixed_occupations:
             f_sn = np.zeros_like(self.numbers)
             for kpt in self.wfs.kpt_u:
-                # Compute weights with respect to each equally occupied
-                # subspace of the reference orbitals and occupy orbitals
-                # with biggest weights
+                # compute the overlaps between
+                # references orbitals and newest scf iteration
                 O_ij = self.calculate_overlaps(kpt)
-                D_ij = 1. - np.abs(O_ij)
+
+                # metric to maximize the absolute values of the overlaps
+                # using the hungarian algorithm
                 # https://en.wikipedia.org/wiki/Hungarian_algorithm
-                sidx = linear_sum_assignment(D_ij)[1]
+                D_ij = 1. - np.abs(O_ij)
+
+                # compute the sequence P which sorts the new orbitals such
+                # that the overlap is maximized
+                P = linear_sum_assignment(D_ij)[1]
 
                 # f_sn0 is the occupation number corresponding to reference wf
-                f_sn[kpt.s] = self.f_sn0[kpt.s][sidx]
+                f_sn[kpt.s] = self.f_sn0[kpt.s][P]
 
                 if self.update_numbers:
                     self.numbers[kpt.s] = f_sn[kpt.s].copy()

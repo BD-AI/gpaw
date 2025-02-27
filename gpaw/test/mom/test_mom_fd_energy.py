@@ -51,9 +51,9 @@ def test_mom_fd_energy(in_tmp_dir):
             f_sn = calc.get_occupation_numbers(spin=kpt.s)
             O_ij = occ.calculate_overlaps(kpt)
             D_ij = 1. - np.abs(O_ij)
-            sidx = linear_sum_assignment(D_ij)[1]
-            P = f_sn[sidx]
-            assert (np.allclose(P, f_sn))
+            P = linear_sum_assignment(D_ij)[1]
+            f_sn_new = f_sn[P]
+            assert (np.allclose(f_sn_new, f_sn))
 
         dE = E_es - E_gs
         print(s, dE)

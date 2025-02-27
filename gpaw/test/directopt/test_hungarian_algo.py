@@ -26,12 +26,12 @@ def brute_force_permutation(D_ij):
 
 def test_simple():
     O_ij = np.array([[0.1, 0.5, 0.4], [0.6, 0.3, 0.1], [0.15, 0.6, 0.25]])
-    sref = np.array([2, 0, 1])
+    P_ref = np.array([2, 0, 1])
     D_ij = 1. - O_ij
-    sidx_bf, _, _ = brute_force_permutation(D_ij)
-    sidx = linear_sum_assignment(D_ij)[1]
-    assert np.allclose(sidx_bf, sref)
-    assert np.allclose(sidx, sidx_bf)
+    P_bf, _, _ = brute_force_permutation(D_ij)
+    P = linear_sum_assignment(D_ij)[1]
+    assert np.allclose(P_bf, P_ref)
+    assert np.allclose(P, P_bf)
 
 
 def test_random():
@@ -41,6 +41,6 @@ def test_random():
 
     for O_ij in np.random.uniform(0., 1., size=(nsample, ndim, ndim)):
         D_ij = 1. - O_ij
-        sidx = linear_sum_assignment(D_ij)[1]
-        sidx_bf, perms, traces = brute_force_permutation(D_ij)
-        assert np.allclose(sidx, sidx_bf)
+        P = linear_sum_assignment(D_ij)[1]
+        P_bf, perms, traces = brute_force_permutation(D_ij)
+        assert np.allclose(P, P_bf)

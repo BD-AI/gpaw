@@ -50,9 +50,9 @@ def test_mom_directopt_lcao_forces(in_tmp_dir):
     for kpt in calc.wfs.kpt_u:
         f_n = calc.get_occupation_numbers(spin=kpt.s)
         O_ij = calc.wfs.occupations.calculate_overlaps(kpt)
-        D_ij = 1. - O_ij
-        sidx = linear_sum_assignment(D_ij)[1]
-        f_n_new = f_n[sidx].copy()
+        D_ij = 1. - np.abs(O_ij)
+        P = linear_sum_assignment(D_ij)[1]
+        f_n_new = f_n[P].copy()
         assert (np.allclose(f_n_new, f_n))
 
     calc.write('co.gpw', mode='all')
