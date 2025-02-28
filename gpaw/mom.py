@@ -15,7 +15,7 @@ from scipy.optimize import linear_sum_assignment
 def prepare_mom_calculation(calc,
                             atoms,
                             numbers,
-                            use_projections=False,
+                            use_projections=True,
                             update_numbers=True,
                             use_fixed_occupations=False,
                             width=0.0,
@@ -231,13 +231,8 @@ class OccupationsMOM:
                     # calculate projections
                     proj_i = np.sum(np.abs(O_ij)**2, axis=0)**0.5
 
-                    # introduce bias to nudge the algo to preserve order
-                    # in case the projections are all equal (=1.0)
-                    bias = 1e-10 * np.arange(len(proj_i))
-                    proj_i -= bias
-
-                    # print(kpt.s, 'proj_i=', proj_i)
-                    # print(kpt.s, 'args_i=', np.argsort(proj_i)[::-1])
+                    print(kpt.s, 'proj_i=', proj_i)
+                    print(kpt.s, 'args_i=', np.argsort(proj_i)[::-1])
 
                     # metric to be maximized:
                     # find permutation P_mj of
@@ -247,7 +242,12 @@ class OccupationsMOM:
                     # such that
                     # sum_m f_m^k proj_m -> max
                     # is maximimzed
-                    M_ij = - np.outer(proj_i, self.f_sn0[kpt.s])
+                    if not np.allclose(proj_i, proj_i[0]):
+                        M_ij = - np.outer(proj_i, self.f_sn0[kpt.s])
+                    else:
+                        # projections are all equal
+                        # use maximum overlaps instead
+                        M_ij = 1. - np.abs(O_ij)
                 else:
                     # metric to maximize the absolute values of the overlaps
                     M_ij = 1. - np.abs(O_ij)
@@ -257,9 +257,9 @@ class OccupationsMOM:
 
                 # map to the initial occupations
                 f_sn[kpt.s] = self.f_sn0[kpt.s][col_ind]
-                # print(kpt.s, 'col_i', col_ind)
-                # print(kpt.s, 'f_n0=', self.f_sn0[kpt.s])
-                # print(kpt.s, 'f_nk=', f_sn[kpt.s])
+                print(kpt.s, 'col_i', col_ind)
+                print(kpt.s, 'f_n0=', self.f_sn0[kpt.s])
+                print(kpt.s, 'f_nk=', f_sn[kpt.s])
 
                 if self.update_numbers:
                     self.numbers[kpt.s] = f_sn[kpt.s].copy()
