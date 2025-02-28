@@ -15,7 +15,7 @@ from scipy.optimize import linear_sum_assignment
 def prepare_mom_calculation(calc,
                             atoms,
                             numbers,
-                            use_projections=True,
+                            use_projections=False,
                             update_numbers=True,
                             use_fixed_occupations=False,
                             width=0.0,
