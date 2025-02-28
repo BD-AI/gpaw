@@ -47,10 +47,11 @@ def test_mom_fd_energy(in_tmp_dir):
         # Test overlaps
         occ.initialize_reference_orbitals()
         for kpt in calc.wfs.kpt_u:
-            f_sn = calc.get_occupation_numbers(spin=kpt.s)
-            unoccupied = [True for i in range(len(f_sn))]
-            P = occ.calculate_weights(kpt, 1.0, unoccupied)
-            assert (np.allclose(P, f_sn))
+            f_sn[kpt.s] = calc.get_occupation_numbers(spin=kpt.s)
+
+        occ.f_sn0 = np.array(f_sn)
+        f_sn_new = occ.update_occupations()
+        assert (np.allclose(f_sn_new, f_sn))
 
         dE = E_es - E_gs
         print(s, dE)

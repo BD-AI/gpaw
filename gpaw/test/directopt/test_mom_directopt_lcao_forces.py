@@ -47,10 +47,11 @@ def test_mom_directopt_lcao_forces(in_tmp_dir):
     # Test overlaps
     calc.wfs.occupations.initialize_reference_orbitals()
     for kpt in calc.wfs.kpt_u:
-        f_n = calc.get_occupation_numbers(spin=kpt.s)
-        unoccupied = [True for _ in range(len(f_n))]
-        P = calc.wfs.occupations.calculate_weights(kpt, 1.0, unoccupied)
-        assert (np.allclose(P, f_n))
+        f_sn[kpt.s] = calc.get_occupation_numbers(spin=kpt.s)
+
+    calc.wfs.occupations.f_sn0 = np.array(f_sn)
+    f_sn_new = calc.wfs.occupations.update_occupations()
+    assert (np.allclose(f_sn_new, f_sn))
 
     calc.write('co.gpw', mode='all')
 

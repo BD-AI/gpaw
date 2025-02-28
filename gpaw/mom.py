@@ -7,16 +7,15 @@ See:
 """
 
 import numpy as np
-
 from ase.units import Ha
-
 from gpaw.occupations import FixedOccupationNumbers, ParallelLayout
+from scipy.optimize import linear_sum_assignment
 
 
 def prepare_mom_calculation(calc,
                             atoms,
                             numbers,
-                            use_projections=True,
+                            use_projections=False,
                             update_numbers=True,
                             use_fixed_occupations=False,
                             width=0.0,
@@ -132,7 +131,6 @@ class OccupationsMOM:
     def todict(self):
         dct = {'name': self.name,
                'numbers': self.numbers,
-               'use_projections': self.use_projections,
                'update_numbers': self.update_numbers,
                'use_fixed_occupations': self.use_fixed_occupations}
         if self.width != 0.0:
@@ -195,29 +193,21 @@ class OccupationsMOM:
             return
 
         # Initialize MOM reference orbitals for each equally
-        # occupied subspace separately
-        self.f_sn_unique = self.find_unique_occupation_numbers()
+        self.f_sn0 = self.numbers.copy()
         if self.wfs.mode == 'lcao':
             self.c_ref = {}
             for kpt in self.wfs.kpt_u:
-                self.c_ref[kpt.s] = {}
-                for f_n_unique in self.f_sn_unique[kpt.s]:
-                    occupied = self.f_sn_unique[kpt.s][f_n_unique]
-                    self.c_ref[kpt.s][f_n_unique] = kpt.C_nM[occupied].copy()
+                self.c_ref[kpt.s] = kpt.C_nM[:].copy()
         else:
             self.wf = {}
             self.p_an = {}
             for kpt in self.wfs.kpt_u:
-                self.wf[kpt.s] = {}
-                self.p_an[kpt.s] = {}
-                for f_n_unique in self.f_sn_unique[kpt.s]:
-                    occupied = self.f_sn_unique[kpt.s][f_n_unique]
-                    # Pseudo wave functions
-                    self.wf[kpt.s][f_n_unique] = kpt.psit_nG[occupied].copy()
-                    # Atomic contributions times projector overlaps
-                    self.p_an[kpt.s][f_n_unique] = \
-                        {a: np.dot(self.wfs.setups[a].dO_ii, P_ni[occupied].T)
-                         for a, P_ni in kpt.P_ani.items()}
+                # Pseudo wave functions
+                self.wf[kpt.s] = kpt.psit_nG[:].copy()
+                # Atomic contributions times projector overlaps
+                self.p_an[kpt.s] = \
+                    {a: np.dot(self.wfs.setups[a].dO_ii, P_ni[:].T)
+                     for a, P_ni in kpt.P_ani.items()}
 
         self.initialized = True
 
@@ -233,23 +223,47 @@ class OccupationsMOM:
         if not self.use_fixed_occupations:
             f_sn = np.zeros_like(self.numbers)
             for kpt in self.wfs.kpt_u:
-                # Compute weights with respect to each equally occupied
-                # subspace of the reference orbitals and occupy orbitals
-                # with biggest weights
-                for f_n_unique in self.f_sn_unique[kpt.s]:
-                    occupied = self.f_sn_unique[kpt.s][f_n_unique]
-                    n_occ = len(f_sn[kpt.s][occupied])
-                    unoccupied = f_sn[kpt.s] == 0
+                # compute the overlaps between
+                # references orbitals and newest scf iteration
+                O_ij = self.calculate_overlaps(kpt)
 
-                    P = np.zeros(len(f_sn[kpt.s]))
-                    P[unoccupied] = self.calculate_weights(kpt,
-                                                           f_n_unique,
-                                                           unoccupied)
-                    P_max = np.argpartition(P, -n_occ)[-n_occ:]
-                    f_sn[kpt.s][P_max] = f_n_unique
+                if self.use_projections:
+                    # calculate projections
+                    proj_i = np.sum(np.abs(O_ij)**2, axis=0)**0.5
+
+                    print(kpt.s, 'proj_i=', proj_i)
+                    print(kpt.s, 'args_i=', np.argsort(proj_i)[::-1])
+
+                    # metric to be maximized:
+                    # find permutation P_mj of
+                    # the reference occupations f_j^0
+                    # and update the new occ. f_m^k
+                    # f_m^k = P_mj f_j^0
+                    # such that
+                    # sum_m f_m^k proj_m -> max
+                    # is maximimzed
+                    if not np.allclose(proj_i, proj_i[0]):
+                        M_ij = - np.outer(proj_i, self.f_sn0[kpt.s])
+                    else:
+                        # projections are all equal
+                        # use maximum overlaps instead
+                        M_ij = 1. - np.abs(O_ij)
+                else:
+                    # metric to maximize the absolute values of the overlaps
+                    M_ij = 1. - np.abs(O_ij)
+
+                # compute the permuation P which maximizes metric M_ij
+                _, col_ind = linear_sum_assignment(M_ij)
+
+                # map to the initial occupations
+                f_sn[kpt.s] = self.f_sn0[kpt.s][col_ind]
+                print(kpt.s, 'col_i', col_ind)
+                print(kpt.s, 'f_n0=', self.f_sn0[kpt.s])
+                print(kpt.s, 'f_nk=', f_sn[kpt.s])
 
                 if self.update_numbers:
                     self.numbers[kpt.s] = f_sn[kpt.s].copy()
+
         else:
             f_sn = self.numbers.copy()
 
@@ -267,32 +281,26 @@ class OccupationsMOM:
 
         return f_sn
 
-    def calculate_weights(self, kpt, f_n_unique, unoccupied):
+    def calculate_overlaps(self, kpt):
         if self.wfs.mode == 'lcao':
-            O = np.dot(self.c_ref[kpt.s][f_n_unique].conj(),
-                       np.dot(kpt.S_MM, kpt.C_nM[unoccupied].T))
+            O = np.dot(self.c_ref[kpt.s].conj(),
+                       np.dot(kpt.S_MM, kpt.C_nM[:].T))
         else:
             # Pseudo wave function overlaps
-            O = self.wfs.integrate(self.wf[kpt.s][f_n_unique][:],
-                                   kpt.psit_nG[unoccupied][:], True)
+            O = self.wfs.integrate(self.wf[kpt.s][:][:],
+                                   kpt.psit_nG[:][:], True)
 
             # Atomic contributions
             O_corr = np.zeros_like(O)
-            for a, p_a in self.p_an[kpt.s][f_n_unique].items():
-                O_corr += np.dot(kpt.P_ani[a][unoccupied].conj(), p_a).T
+            for a, p_a in self.p_an[kpt.s].items():
+                O_corr += np.dot(kpt.P_ani[a][:].conj(), p_a).T
             O_corr = np.ascontiguousarray(O_corr)
             self.wfs.gd.comm.sum(O_corr)
 
             # Sum pseudo wave and atomic contributions
             O += O_corr
 
-        if self.use_projections:
-            P = np.sum(abs(O)**2, axis=0)
-            P = P**0.5
-        else:
-            P = np.amax(abs(O), axis=0)
-
-        return P
+        return O
 
     def find_hole_and_excited_orbitals(self, f_sn, kpt):
         # Zero-width occupations for ground state
@@ -321,15 +329,3 @@ class OccupationsMOM:
         gauss /= sum(gauss)
 
         return mask, gauss
-
-    def find_unique_occupation_numbers(self):
-        f_sn_unique = {}
-        for kpt in self.wfs.kpt_u:
-            f_sn_unique[kpt.s] = {}
-            f_n = self.numbers[kpt.s]
-
-            for f_n_unique in np.unique(f_n):
-                if f_n_unique >= 1.0e-10:
-                    f_sn_unique[kpt.s][f_n_unique] = f_n == f_n_unique
-
-        return f_sn_unique
