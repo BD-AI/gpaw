@@ -1,4 +1,5 @@
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 
 
 def euler_rotation_matrix(phi, psi, chi, ndim, ii, jj):
@@ -28,7 +29,7 @@ def is_unitary(U):
 def generate_permutation(ndim):
     seq = np.arange(ndim)
     np.random.shuffle(seq)
-    return np.eye(ndim)[:, seq], seq
+    return np.eye(ndim)[:, seq], np.argsort(seq)
 
 
 def generate_unitary(ndim, nrot=None):
@@ -52,16 +53,37 @@ def generate_unitary(ndim, nrot=None):
     return U
 
 
+def generate_overlap(ndim, noise=0.1):
+    """
+        generate overlap matrix which is randomly permuted
+        has some noise added
+        and can be rotated by a random unitary matrix
+    """
+    P, seq = generate_permutation(ndim)
+    # create overlap
+    # permuate and add some noise
+    O = P + np.random.normal(scale=noise, size=(ndim, ndim))
+    # rotate by unitary matrix
+    U = generate_unitary(ndim)
+    Or = U @ O
+    return Or, O, seq
+
+
+def maximize_overlap(O_ij):
+    M_ij = 1. - np.abs(O_ij)
+
+    # compute the permuation P which maximizes metric M_ij
+    _, col_ind = linear_sum_assignment(M_ij)
+
+    return col_ind
+
+
 np.random.seed(123457)
-ndim = 3
+ndim = 100
+nsample = 5
 
-P, seq = generate_permutation(ndim)
-print(P)
-
-# create overlap
-# permuate and add some noise
-O = P + np.random.normal(scale=0.1, size=(ndim, ndim))
-# rotate by unitary matrix
-U = generate_unitary(ndim)
-Or = U @ O
-print(Or)
+for nn in range(nsample):
+    Or, O, seq = generate_overlap(ndim)
+    col_ind = maximize_overlap(O)
+    col_ind_r = maximize_overlap(Or)
+    print(nn, np.allclose(seq, col_ind), np.allclose(seq, col_ind_r))
