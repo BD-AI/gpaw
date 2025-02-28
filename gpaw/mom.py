@@ -15,6 +15,7 @@ from scipy.optimize import linear_sum_assignment
 def prepare_mom_calculation(calc,
                             atoms,
                             numbers,
+                            use_projections=False,
                             update_numbers=True,
                             use_fixed_occupations=False,
                             width=0.0,
@@ -29,6 +30,14 @@ def prepare_mom_calculation(calc,
     numbers: list (len=nspins) of lists (len=nbands)
         Occupation numbers (in the range from 0 to 1). Used
         for the initialization of the MOM reference orbitals.
+    use_projections: bool
+        If True (default), the occupied orbitals at iteration k are
+        chosen as the orbitals ``|psi^(k)_m>`` with the biggest
+        weights ``P_m`` evaluated as the projections onto the manifold
+        of reference orbitals ``|psi_n>``: ``P_m = (Sum_n(|O_nm|^2))^0.5
+        (O_nm = <psi_n|psi^(k)_m>)`` see :doi:`10.1021/acs.jctc.7b00994`.
+        If False, the weights are evaluated as: ``P_m = max_n(|O_nm|)``,
+        see :doi:`10.1021/acs.jctc.0c00488`.
     update_numbers: bool
         If True (default), 'numbers' gets updated with the calculated
         occupation numbers, and when changing atomic positions
@@ -66,6 +75,7 @@ def prepare_mom_calculation(calc,
 
     occ_mom = OccupationsMOM(calc.wfs,
                              numbers,
+                             use_projections,
                              update_numbers,
                              use_fixed_occupations,
                              width,
@@ -93,6 +103,7 @@ class OccupationsMOM:
     def __init__(self,
                  wfs,
                  numbers,
+                 use_projections=False,
                  update_numbers=True,
                  use_fixed_occupations=False,
                  width=0.0,
@@ -100,6 +111,7 @@ class OccupationsMOM:
                  width_increment=0.0):
         self.wfs = wfs
         self.numbers = np.array(numbers)
+        self.use_projections = use_projections
         self.update_numbers = update_numbers
         self.use_fixed_occupations = use_fixed_occupations
         self.width = width / Ha
@@ -215,27 +227,39 @@ class OccupationsMOM:
                 # references orbitals and newest scf iteration
                 O_ij = self.calculate_overlaps(kpt)
 
-                # metric to maximize the absolute values of the overlaps
-                # using the hungarian algorithm
-                # https://en.wikipedia.org/wiki/Hungarian_algorithm
-                D_ij = 1. - np.abs(O_ij)
+                if self.use_projections:
+                    # calculate projections
+                    proj_i = np.sum(np.abs(O_ij)**2, axis=0)**0.5
 
-                # compute the sequence P which sorts the new orbitals such
-                # that the overlap is maximized
-                row_ind, col_ind = linear_sum_assignment(D_ij)
-                # evaluation of projections
-                # P = np.abs(O_ij)[row_ind, col_ind]
+                    # introduce bias to nudge the algo to preserve order
+                    # in case the projections are all equal (=1.0)
+                    bias = 1e-10 * np.arange(len(proj_i))
+                    proj_i -= bias
 
-                # set new occupations corresponding to maximum overlap
-                # for occupied orbitals only
-                # occupied = self.f_sn0[kpt.s] > 1e-10
-                # f_sn[kpt.s][occupied] = P[occupied]
-                # fails because projections differ from 1.0 for fully
-                # occupied orbitals
+                    # print(kpt.s, 'proj_i=', proj_i)
+                    # print(kpt.s, 'args_i=', np.argsort(proj_i)[::-1])
 
-                # map to the initial occupations instead
-                # as in previous implementation
+                    # metric to be maximized:
+                    # find permutation P_mj of
+                    # the reference occupations f_j^0
+                    # and update the new occ. f_m^k
+                    # f_m^k = P_mj f_j^0
+                    # such that
+                    # sum_m f_m^k proj_m -> max
+                    # is maximimzed
+                    M_ij = - np.outer(proj_i, self.f_sn0[kpt.s])
+                else:
+                    # metric to maximize the absolute values of the overlaps
+                    M_ij = 1. - np.abs(O_ij)
+
+                # compute the permuation P which maximizes metric M_ij
+                _, col_ind = linear_sum_assignment(M_ij)
+
+                # map to the initial occupations
                 f_sn[kpt.s] = self.f_sn0[kpt.s][col_ind]
+                # print(kpt.s, 'col_i', col_ind)
+                # print(kpt.s, 'f_n0=', self.f_sn0[kpt.s])
+                # print(kpt.s, 'f_nk=', f_sn[kpt.s])
 
                 if self.update_numbers:
                     self.numbers[kpt.s] = f_sn[kpt.s].copy()
