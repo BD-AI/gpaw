@@ -582,8 +582,7 @@ class SJM(SolvationGPAW):
                                    'Potential equilibration failed.')
                             raise PotentialConvergenceError(msg)
 
-                        p.excess_electrons = (p.previous_electrons[-1] +
-                                              p.excess_electrons) / 2.
+                        p.excess_electrons = (pe + ce) / 2.
 
                         rerun = True
                     continue  # back to while
