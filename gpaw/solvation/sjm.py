@@ -603,7 +603,6 @@ class SJM(SolvationGPAW):
             # calculated yet and so no step is taken towards the new potential.
             # As two equal charges are added to p.previous_electrons, the
             # regression of the slope will fail.
-            print(p.previous_electrons, p.previous_potentials)
             if len(p.previous_electrons) > 1:
                 if not p.previous_electrons[-2] - p.previous_electrons[-1]:
                     del p.previous_electrons[-2], p.previous_potentials[-2]
