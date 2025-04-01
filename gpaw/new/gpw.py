@@ -224,7 +224,7 @@ def read_gpw(filename: Union[str, Path, IO[str]],
         kwargs.pop(old_keyword, None)
 
     params = InputParameters(kwargs, warn=False)
-    builder = create_builder(atoms, params, comm)
+    builder = create_builder(atoms, params, comm, log)
 
     if comm.rank == 0:
         nt_sR_array = reader.density.density * bohr**3
@@ -255,7 +255,7 @@ def read_gpw(filename: Union[str, Path, IO[str]],
         kwargs.pop('h', None)
         kwargs['gpts'] = nt_sR_array.shape[1:]
         params = InputParameters(kwargs, warn=False)
-        builder = create_builder(atoms, params, comm)
+        builder = create_builder(atoms, params, comm, log)
 
     kpts = reader.wave_functions.kpts
     rotation_scc = kpts.rotations
@@ -271,7 +271,7 @@ def read_gpw(filename: Union[str, Path, IO[str]],
                               'translations': kpts.translations,
                               'atommaps': kpts.atommap}
         params = InputParameters(kwargs, warn=False)
-        builder = create_builder(atoms, params, comm)
+        builder = create_builder(atoms, params, comm, log)
 
     if dtype is not None:
         params.mode['dtype'] = dtype
@@ -357,13 +357,13 @@ def read_gpw(filename: Union[str, Path, IO[str]],
 
     potential = Potential(vt_sR, dH_asp.to_full(), dedtaut_sR, vHt_x, e_stress)
 
-    ibzwfs = builder.read_ibz_wave_functions(reader)
+    ibzwfs = builder.read_ibz_wave_functions(reader, log)
 
     dft = DFTCalculation(
         ibzwfs, density, potential,
         builder.setups,
         builder.create_scf_loop(),
-        pot_calc=builder.create_potential_calculator(),
+        pot_calc=builder.create_potential_calculator(log),
         energies=energies,
         log=log)
 
