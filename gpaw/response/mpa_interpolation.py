@@ -11,7 +11,7 @@ formula (See App. A of Ref. [1]).
 """
 from __future__ import annotations
 from typing import Tuple, no_type_check
-from gpaw.typing import Array1D, Array2D, Array3D
+from gpaw._typing import Array1D, Array2D, Array3D
 import numpy as np
 from numpy.linalg import eigvals
 

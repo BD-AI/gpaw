@@ -7,7 +7,7 @@ import numpy as np
 from ase.units import Bohr, Ha
 
 import gpaw.cgpaw as cgpaw
-from gpaw.typing import Array3D
+from gpaw._typing import Array3D
 
 __all__ = ['ConstantPotential', 'ConstantElectricField', 'CDFTPotential',
            'PointChargePotential', 'StepPotentialz',

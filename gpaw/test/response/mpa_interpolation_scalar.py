@@ -2,7 +2,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.linalg import eigvals
 from typing import List, Tuple
-from gpaw.typing import Array1D, Array2D
+from gpaw._typing import Array1D, Array2D
 
 
 null_pole_thr = 1e-5

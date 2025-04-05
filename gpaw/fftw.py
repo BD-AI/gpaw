@@ -17,7 +17,7 @@ import gpaw.cgpaw as cgpaw
 from gpaw.utilities import as_complex_dtype, as_real_dtype
 from gpaw.new.c import pw_insert_gpu
 from gpaw.new import trace
-from gpaw.typing import Array1D, Array3D, DTypeLike, IntVector
+from gpaw._typing import Array1D, Array3D, DTypeLike, IntVector
 from gpaw.gpu import is_hip
 
 ESTIMATE = 64

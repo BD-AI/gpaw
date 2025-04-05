@@ -4,7 +4,7 @@ from typing import Dict
 
 import numpy as np
 
-from gpaw.typing import Array3D, Array4D
+from gpaw._typing import Array3D, Array4D
 
 _gaunt: Dict[int, np.ndarray] = {}
 _nabla: Dict[int, np.ndarray] = {}

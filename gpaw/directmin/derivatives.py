@@ -4,7 +4,7 @@ from gpaw.directmin.tools import get_n_occ, get_indices, random_a, \
 from ase.units import Hartree
 from gpaw.mpi import world
 from gpaw.io.logger import GPAWLogger
-from gpaw.typing import RNG
+from gpaw._typing import RNG
 from copy import deepcopy
 from typing import Any, Dict, Union
 

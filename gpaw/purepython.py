@@ -5,7 +5,7 @@ Used if GPAW_NO_C_EXTENSION=1.  See also the gpaw.cgpaw module.
 import numpy as np
 from scipy.interpolate import CubicSpline
 from gpaw.gpu import cupy as cp, cupy_is_fake
-from gpaw.typing import Array1D, ArrayND
+from gpaw._typing import Array1D, ArrayND
 
 have_openmp = False
 

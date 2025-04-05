@@ -7,7 +7,7 @@ from gpaw.core.uniform_grid import UGArray
 from gpaw.new import zips
 from gpaw.new.lcao.wave_functions import LCAOWaveFunctions
 from gpaw.new.potential import Potential
-from gpaw.typing import Array2D, Array3D
+from gpaw._typing import Array2D, Array3D
 from gpaw.utilities.blas import mmm
 
 Derivatives = Tuple[Array3D,

@@ -10,7 +10,7 @@ from ase.utils.filecache import MultiFileJSONCache
 
 from gpaw.calculator import GPAW
 from gpaw.lcao.tightbinding import TightBinding
-from gpaw.typing import ArrayND
+from gpaw._typing import ArrayND
 from gpaw.utilities import unpack_hermitian
 from gpaw.utilities.tools import tri2full
 

@@ -17,7 +17,7 @@ from gpaw.new import prod, trace, zips
 from gpaw.new.potential import Potential
 from gpaw.new.wave_functions import WaveFunctions
 from gpaw.setup import Setups
-from gpaw.typing import Array2D, Array3D, ArrayND, Vector
+from gpaw._typing import Array2D, Array3D, ArrayND, Vector
 from gpaw.utilities import as_real_dtype
 
 

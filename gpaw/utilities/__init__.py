@@ -20,7 +20,7 @@ from ase import Atoms
 from ase.data import covalent_radii
 from ase.neighborlist import neighbor_list
 from gpaw import GPAW_NO_C_EXTENSION, debug
-from gpaw.typing import DTypeLike
+from gpaw._typing import DTypeLike
 
 # Code will crash for setups without any projectors.  Setups that have
 # no projectors therefore receive a dummy projector as a hacky

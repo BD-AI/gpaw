@@ -17,7 +17,7 @@ from ase.geometry.minkowski_reduction import reduction_full
 from gpaw import debug
 from gpaw.gpu import cupy_is_fake
 from gpaw.grid_descriptor import GridDescriptor
-from gpaw.typing import Array2D, ArrayLike2D
+from gpaw._typing import Array2D, ArrayLike2D
 from numpy.fft import fftn, ifftn
 from scipy.spatial import Voronoi
 

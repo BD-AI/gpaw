@@ -27,7 +27,7 @@ from gpaw.response.integrators import (
 
 if TYPE_CHECKING:
     from typing import Any
-    from gpaw.typing import ArrayLike1D
+    from gpaw._typing import ArrayLike1D
     from gpaw.response.pair import ActualPairDensityCalculator
 
 

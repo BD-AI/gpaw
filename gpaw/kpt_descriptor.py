@@ -13,7 +13,7 @@ from ase.dft.kpoints import get_monkhorst_pack_size_and_offset, monkhorst_pack
 import gpaw.cgpaw as cgpaw
 import gpaw.mpi as mpi
 from gpaw import KPointError
-from gpaw.typing import Array1D
+from gpaw._typing import Array1D
 from gpaw.kpoint import KPoint
 
 

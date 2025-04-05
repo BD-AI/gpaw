@@ -13,7 +13,7 @@ from gpaw.hybrids.wstc import WignerSeitzTruncatedCoulomb
 from gpaw.new import zips
 from gpaw.new.ibzwfs import IBZWaveFunctions
 from gpaw.new.pw.hamiltonian import PWHamiltonian
-from gpaw.typing import Array1D
+from gpaw._typing import Array1D
 from gpaw.utilities import unpack_hermitian
 from gpaw.utilities.blas import mmm
 

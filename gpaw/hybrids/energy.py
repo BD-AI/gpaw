@@ -16,7 +16,7 @@ from .coulomb import coulomb_interaction
 from .kpts import get_kpt
 from .paw import calculate_paw_stuff
 from .symmetry import Symmetry
-from gpaw.typing import Array1D
+from gpaw._typing import Array1D
 
 
 def non_self_consistent_energy(calc: ASECalculator | str | Path,

@@ -7,7 +7,7 @@ from gpaw.core.plane_waves import (PWAtomCenteredFunctions,
                                    PWArray, PWDesc)
 from gpaw.core.uniform_grid import UGArray
 from gpaw.new.pwfd.wave_functions import PWFDWaveFunctions
-from gpaw.typing import Array2D
+from gpaw._typing import Array2D
 from gpaw.new.ibzwfs import IBZWaveFunctions
 from gpaw.new.wave_functions import WaveFunctions
 from gpaw.new.potential import Potential

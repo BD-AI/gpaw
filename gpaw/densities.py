@@ -11,7 +11,7 @@ from gpaw.core.uniform_grid import UGArray
 from gpaw.setup import Setups
 from gpaw.spherical_harmonics import Y
 from gpaw.spline import Spline
-from gpaw.typing import Array1D, Array3D, Vector, Array2D
+from gpaw._typing import Array1D, Array3D, Vector, Array2D
 from gpaw.new import zips
 
 if TYPE_CHECKING:

@@ -3,7 +3,7 @@ from typing import List, Tuple
 import numpy as np
 from ase.units import Ha
 
-from gpaw.typing import Array1D, Array2D, Array3D, ArrayLike2D
+from gpaw._typing import Array1D, Array2D, Array3D, ArrayLike2D
 
 
 def parse_hubbard_string(type: str) -> Tuple[str, 'HubbardU']:

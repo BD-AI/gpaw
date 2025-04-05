@@ -12,7 +12,7 @@ from gpaw.lcaotddft.hamiltonian import TimeDependentHamiltonian
 from gpaw.lcaotddft.logger import TDDFTLogger
 from gpaw.lcaotddft.propagators import create_propagator
 from gpaw.tddft.units import attosec_to_autime
-from gpaw.typing import Any, Vector
+from gpaw._typing import Any, Vector
 
 
 def LCAOTDDFT(filename: str, **kwargs) -> Any:

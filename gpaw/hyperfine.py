@@ -29,7 +29,7 @@ from gpaw.gaunt import gaunt
 from gpaw.grid_descriptor import GridDescriptor
 from gpaw.pw.descriptor import PWDescriptor
 from gpaw.setup import Setup
-from gpaw.typing import Array1D, Array2D, Array3D
+from gpaw._typing import Array1D, Array2D, Array3D
 from gpaw.utilities import unpack_density
 from gpaw.xc.functional import XCFunctional
 

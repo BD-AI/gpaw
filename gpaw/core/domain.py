@@ -7,7 +7,7 @@ from ase.geometry.cell import cellpar_to_cell
 
 from gpaw.fftw import get_efficient_fft_size
 from gpaw.mpi import MPIComm, serial_comm
-from gpaw.typing import (Array2D, ArrayLike, ArrayLike1D, ArrayLike2D,
+from gpaw._typing import (Array2D, ArrayLike, ArrayLike1D, ArrayLike2D,
                          DTypeLike, Vector, Self)
 
 if TYPE_CHECKING:

@@ -11,7 +11,7 @@ from gpaw.core.arrays import DistributedArrays
 from gpaw.core.atom_arrays import AtomArrays
 from gpaw.core.uniform_grid import UGArray
 from gpaw.setup import Setups
-from gpaw.typing import Array1D, ArrayLike2D
+from gpaw._typing import Array1D, ArrayLike2D
 from gpaw.utilities import pack_density
 
 if TYPE_CHECKING:

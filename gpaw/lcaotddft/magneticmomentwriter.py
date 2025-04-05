@@ -9,7 +9,7 @@ from ase.utils import IOContext
 from gpaw.fd_operators import Gradient
 from gpaw.lcaotddft.densitymatrix import DensityMatrix
 from gpaw.lcaotddft.observer import TDDFTObserver
-from gpaw.typing import Vector
+from gpaw._typing import Vector
 from gpaw.utilities.tools import coordinates
 
 

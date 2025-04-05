@@ -9,7 +9,7 @@ from gpaw.mpi import MPIComm, serial_comm
 from gpaw.new import trace, zips
 from gpaw.new.potential import Potential
 from gpaw.setup import Setups
-from gpaw.typing import Array1D, Array2D, ArrayND
+from gpaw._typing import Array1D, Array2D, ArrayND
 
 
 class WaveFunctions:

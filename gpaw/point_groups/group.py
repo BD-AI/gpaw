@@ -1,7 +1,7 @@
 """Point-group object."""
 from typing import Dict
 import numpy as np
-from gpaw.typing import Array2D
+from gpaw._typing import Array2D
 
 
 class PointGroup:

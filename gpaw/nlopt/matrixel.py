@@ -12,7 +12,7 @@ from gpaw.utilities.progressbar import ProgressBar
 
 if TYPE_CHECKING:
     from gpaw.nlopt.adapters import CollinearGSInfo, NoncollinearGSInfo
-    from gpaw.typing import ArrayND
+    from gpaw._typing import ArrayND
 
 
 def get_mml(gs: CollinearGSInfo | NoncollinearGSInfo,

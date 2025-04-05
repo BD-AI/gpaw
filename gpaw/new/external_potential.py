@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 from ase.units import Ha, Bohr
 
-from gpaw.typing import Array1D, Array2D, ArrayLike1D
+from gpaw._typing import Array1D, Array2D, ArrayLike1D
 from gpaw.core import UGArray
 from gpaw.new.density import Density
 

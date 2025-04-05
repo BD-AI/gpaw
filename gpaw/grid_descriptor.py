@@ -22,7 +22,7 @@ import gpaw.cgpaw as cgpaw
 import gpaw.mpi as mpi
 from gpaw.domain import Domain
 from gpaw.new import prod
-from gpaw.typing import Array1D, Array3D, Vector
+from gpaw._typing import Array1D, Array3D, Vector
 from gpaw.utilities.blas import mmm, r2k, rk
 
 NONBLOCKING = False
