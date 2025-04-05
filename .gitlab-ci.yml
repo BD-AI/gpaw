@@ -20,7 +20,6 @@ default:
     - mkdir -p `python -m site --user-site`
     - export PATH=$PYTHONUSERBASE/bin:$PATH
     - export PYTEST_ADDOPTS="--color=yes"
-    - pip install pytest-xdist
     - pip freeze
   interruptible: true
   tags:
