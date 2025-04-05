@@ -20,6 +20,7 @@ default:
     - mkdir -p `python -m site --user-site`
     - export PATH=$PYTHONUSERBASE/bin:$PATH
     - export PYTEST_ADDOPTS="--color=yes"
+    - pip install pytest-xdist
     - pip freeze
   interruptible: true
   tags:
@@ -359,7 +360,7 @@ test-oldest:
   script:
     - gpaw info
     - >
-      OMP_NUM_THREADS=2 pytest -v -m ci -We
+      OMP_NUM_THREADS=2 pytest -v -m ci -We -n auto
 
     # This is the only test which uses OpenMP.
     # We may want to identify a limited set of tests that must work
@@ -367,7 +368,7 @@ test-oldest:
 
     - gpaw-python -m gpaw info
     - >
-      OMP_NUM_THREADS=2 gpaw-python -m pytest -v -We -k 0-pw
+      OMP_NUM_THREADS=2 gpaw-python -m pytest -v -We -k 0-pw -n auto
       gpaw/test/test_fuzz.py
 
 
@@ -388,7 +389,7 @@ test-latest:
       EOF
 
     - >
-      pytest -v -m "ci or gpu"
+      pytest -v -m "ci or gpu" -n auto
       --cov=gpaw --cov-report=html --cov-report=term
 
   artifacts:
@@ -406,7 +407,7 @@ test-latest-new:
     - build-latest
   script:
     - gpaw info
-    - GPAW_NEW=1 pytest -v -m "ci and not old_gpaw_only"
+    - GPAW_NEW=1 pytest -v -m "ci and not old_gpaw_only" -n auto
 
 
 test-minimal:
@@ -418,7 +419,7 @@ test-minimal:
   script:
     - gpaw info
     - >
-      pytest -v -m ci -We
+      pytest -v -m ci -We -n auto
 
 test-cuda:
   image: $IMAGE_CUDA
@@ -433,10 +434,10 @@ test-cuda:
     - nvidia-smi
     - gpaw info
     - python -c 'import cupy; import cupyx; from cupy.cuda import runtime'
-    - pytest -v -m gpu
+    - pytest -v -m gpu -n auto
 
     - gpaw-python -m gpaw info
-    - gpaw-python -m pytest -v -m gpu
+    - gpaw-python -m pytest -v -m gpu -n auto
 
 test-cuda-mpi:
   image: $IMAGE_CUDA
@@ -450,6 +451,7 @@ test-cuda-mpi:
   script:
     - nvidia-smi
     - gpaw info
+    # mpirun doesn't like -n
     - mpirun -np 2 pytest -v -m gpu
     - mpirun -np 4 pytest -v -m gpu
     # mpirun -np 2 gpaw-python doesn't work, see #1052
@@ -467,7 +469,7 @@ test-hip-cuda:
   script:
     - nvidia-smi
     - gpaw info
-    - pytest -v -m gpu
+    - pytest -v -m gpu -n auto
 
 
 test-lumi-g:
@@ -479,7 +481,7 @@ test-lumi-g:
   script:
     - rocm-smi || true  # rocm-smi yields non-zero return code
     - gpaw info
-    - pytest -v -m gpu
+    - pytest -v -m gpu -n auto
 
 
 test-lumi-g-mpi:
@@ -493,7 +495,7 @@ test-lumi-g-mpi:
   script:
     - rocm-smi || true  # rocm-smi yields non-zero return code
     - gpaw info
-    - srun pytest -v -m gpu
+    - srun pytest -v -m gpu -n auto
 
 
 test-libxc:
@@ -504,7 +506,7 @@ test-libxc:
     - build-libxc
   script:
     - gpaw info
-    - pytest -v -m libxc
+    - pytest -v -m libxc -n auto
 
 check-agts:
   image: $IMAGE_MAIN_OLDEST
@@ -606,7 +608,7 @@ gpwfiles:
   before_script:
     - !reference [default, before_script]
   script:
-    - pytest -n 16 -m generate_gpw_files --durations 30 -v
+    - pytest -n auto -m generate_gpw_files --durations 30 -v
   artifacts:
     paths:
       - .pytest_cache/
@@ -636,7 +638,7 @@ gpwfiles:
   script:
     - >
       gpaw -P $GPAW_MPI_NPROCS python -m
-      pytest --instafail -r s --durations 30
+      pytest --instafail -r s --durations 30 -n auto
   rules:
     - if: $CI_PIPELINE_SOURCE == "push"
       when: manual
@@ -652,7 +654,7 @@ nightly-mpi-1:
     - gpaw info
     - pytest --cache-show
     - >
-      pytest -n 8 --instafail -r s --durations 30
+      pytest -n auto --instafail -r s --durations 30
       --cov=gpaw --cov-report=html --cov-report=term
   artifacts:
     paths:
@@ -672,7 +674,7 @@ nightly-mpi-2:
   script:
     - >
       gpaw -P $GPAW_MPI_NPROCS python -m
-      pytest --instafail -r s --durations 30 -m "not slow"
+      pytest --instafail -r s --durations 30 -m "not slow" -n auto
 
 
 nightly-mpi-4:
@@ -696,10 +698,10 @@ nightly-mpi-8:
     - .nightly
   script:
     - gpaw info
-    - pytest -n 4 --cache-clear -m generate_gpw_files
+    - pytest -n auto --cache-clear -m generate_gpw_files
     - >
       gpaw -P $GPAW_MPI_NPROCS python -m
-      pytest --instafail -r s --durations 30 -m
+      pytest --instafail -r s --durations 30 -m -n auto
       "not (old_gpaw_only or dscf or gllb or ofdft or do or legacy or lrtddft or rttddft or hybrids or pipekmezey) or new_gpaw_ready"
 
 
@@ -708,9 +710,9 @@ nightly-mpi-1-new:
     - .nightly-mpi-new
   script:
     - gpaw info
-    - pytest -n 4 --cache-clear -m generate_gpw_files
+    - pytest -n auto --cache-clear -m generate_gpw_files
     - >
-      pytest -n 4 --instafail -r s --durations 30 -m
+      pytest -n auto --instafail -r s --durations 30 -m
       "not (old_gpaw_only or dscf or gllb or ofdft or do or legacy or lrtddft or rttddft or hybrids or pipekmezey) or new_gpaw_ready"
 
 
