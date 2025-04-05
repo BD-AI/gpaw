@@ -4,7 +4,8 @@
 """Domain object.
 
 This module contains the definition of the ``Domain`` class and some
-helper functins for parallel domain decomposition.  """
+helper functions for parallel domain decomposition.
+"""
 
 import numpy as np
 
@@ -14,7 +15,7 @@ UNIFORM = False  # distribute grid points uniformly
 class Domain:
     """Domain class.
 
-    A ``Domain`` object (in domain.py) holds informaion on the unit
+    A ``Domain`` object (in domain.py) holds information on the unit
     cell and the boundary conditions"""
 
     def __init__(self, cell, pbc, comm, parsize_c, N_c):
