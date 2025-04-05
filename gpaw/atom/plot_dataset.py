@@ -9,7 +9,7 @@ from typing import Any, TYPE_CHECKING
 from xml.dom import minidom
 from warnings import warn
 
-from .. import typing
+from gpaw import _typing as typing
 from ..basis_data import Basis, BasisPlotter
 from ..setup_data import SetupData
 from .aeatom import colors
