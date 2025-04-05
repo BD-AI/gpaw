@@ -367,7 +367,7 @@ test-oldest:
 
     - gpaw-python -m gpaw info
     - >
-      OMP_NUM_THREADS=2 gpaw-python -m pytest -v -We -k 0-pw -n auto
+      OMP_NUM_THREADS=2 gpaw-python -m pytest -v -We -k 0-pw
       gpaw/test/test_fuzz.py
 
 
