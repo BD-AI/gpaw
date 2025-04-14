@@ -8,7 +8,7 @@ from gpaw.core.matrix import Matrix
 from gpaw.gpu import cupy as cp, XP
 from gpaw.mpi import MPIComm, serial_comm
 from gpaw.new import prod, zips
-from gpaw.typing import Array1D, ArrayLike1D
+from gpaw._typing import Array1D, ArrayLike1D
 from gpaw.new.c import dH_aii_times_P_ani_gpu
 from gpaw.utilities import as_real_dtype
 

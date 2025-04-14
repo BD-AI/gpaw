@@ -16,7 +16,7 @@ from gpaw.spherical_harmonics import Y, nablarlYL
 from gpaw.utilities.blas import mmm
 from gpaw.utilities import as_complex_dtype, as_real_dtype
 from gpaw.spline import Spline
-from gpaw.typing import ArrayLike1D
+from gpaw._typing import ArrayLike1D
 
 if TYPE_CHECKING:
     from gpaw.core.plane_waves import PWDesc

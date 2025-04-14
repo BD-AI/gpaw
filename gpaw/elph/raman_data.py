@@ -6,7 +6,7 @@ from typing import Tuple
 
 from ase.units import invcm
 from ase.utils.filecache import MultiFileJSONCache
-from gpaw.typing import ArrayND
+from gpaw._typing import ArrayND
 
 
 def gaussian(w, sigma):

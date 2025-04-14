@@ -8,7 +8,7 @@ from gpaw.core.atom_arrays import AtomArrays
 from gpaw.gpu import synchronize, as_np
 from gpaw.new.ibzwfs import IBZWaveFunctions
 from gpaw.new.pwfd.wave_functions import PWFDWaveFunctions
-from gpaw.typing import Array2D
+from gpaw._typing import Array2D
 from gpaw.core import PWArray
 from gpaw.utilities import as_real_dtype
 if TYPE_CHECKING:

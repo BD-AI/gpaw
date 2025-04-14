@@ -11,7 +11,7 @@ from scipy.special import erf
 
 from gpaw.band_descriptor import BandDescriptor
 from gpaw.mpi import MPIComm, broadcast_float, serial_comm
-from gpaw.typing import Array1D, Array2D
+from gpaw._typing import Array1D, Array2D
 
 
 class ParallelLayout(NamedTuple):

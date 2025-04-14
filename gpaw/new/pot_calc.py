@@ -24,7 +24,7 @@ from gpaw.new.potential import Potential
 from gpaw.new.xc import Functional
 from gpaw.setup import Setup
 from gpaw.spinorbit import soc as soc_terms
-from gpaw.typing import Array1D, Array2D, Array3D
+from gpaw._typing import Array1D, Array2D, Array3D
 from gpaw.utilities import pack_hermitian, pack_density, unpack_hermitian
 from gpaw.new.logger import indent
 from gpaw.mpi import MPIComm, serial_comm

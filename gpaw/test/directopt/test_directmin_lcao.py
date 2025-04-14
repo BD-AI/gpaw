@@ -6,7 +6,7 @@ from ase import Atoms
 
 from gpaw import GPAW, LCAO
 from gpaw.directmin.etdm_lcao import LCAOETDM
-from gpaw.typing import RNG
+from gpaw._typing import RNG
 
 
 @pytest.mark.do

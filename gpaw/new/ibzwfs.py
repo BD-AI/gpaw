@@ -16,7 +16,7 @@ from gpaw.new.c import GPU_AWARE_MPI
 from gpaw.new.potential import Potential
 from gpaw.new.pwfd.wave_functions import PWFDWaveFunctions
 from gpaw.new.wave_functions import WaveFunctions
-from gpaw.typing import Array1D, Array2D, Self
+from gpaw._typing import Array1D, Array2D, Self
 from gpaw.utilities import pack_density
 
 if TYPE_CHECKING:

@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from gpaw.core.plane_waves import PWArray
     from gpaw.new.ase_interface import ASECalculator
     from gpaw.new.pwfd.wave_functions import PWFDWaveFunctions
-    from gpaw.typing import ArrayND
+    from gpaw._typing import ArrayND
 
 
 class GSInfo:

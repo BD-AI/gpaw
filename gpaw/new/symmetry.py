@@ -13,7 +13,8 @@ from gpaw.new import zips
 from gpaw.rotation import rotation
 from gpaw.symmetry import Symmetry as OldSymmetry
 from gpaw.symmetry import frac
-from gpaw.typing import Array2D, Array3D, ArrayLike1D, ArrayLike2D, ArrayLike3D
+from gpaw._typing import (Array2D, Array3D, ArrayLike1D,
+                          ArrayLike2D, ArrayLike3D)
 
 
 class SymmetryBrokenError(Exception):

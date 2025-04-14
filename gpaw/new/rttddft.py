@@ -8,7 +8,7 @@ from numpy.linalg import solve
 from ase.units import Bohr, Hartree
 
 from gpaw.external import ExternalPotential, ConstantElectricField
-from gpaw.typing import Vector
+from gpaw._typing import Vector
 from gpaw.mpi import world
 from gpaw.new.ase_interface import ASECalculator
 from gpaw.new.calculation import DFTState, DFTCalculation

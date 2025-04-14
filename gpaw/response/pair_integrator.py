@@ -2,7 +2,7 @@ import numpy as np
 from abc import ABC, abstractmethod
 
 from gpaw.utilities.progressbar import ProgressBar
-from gpaw.typing import Vector
+from gpaw._typing import Vector
 
 from gpaw.response import ResponseGroundStateAdapter, ResponseContext, timer
 from gpaw.response.frequencies import ComplexFrequencyDescriptor

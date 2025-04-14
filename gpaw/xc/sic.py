@@ -41,7 +41,7 @@ from gpaw.xc import XC
 from gpaw.xc.functional import XCFunctional
 from gpaw.poisson import PoissonSolver
 from gpaw.transformers import Transformer
-from gpaw.typing import ArrayND, IntVector, RNG
+from gpaw._typing import ArrayND, IntVector, RNG
 from gpaw.utilities import pack_density, unpack_hermitian
 from gpaw.lfc import LFC
 import gpaw.cgpaw as cgpaw

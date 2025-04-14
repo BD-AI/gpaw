@@ -6,7 +6,7 @@ from ase.units import Bohr
 
 from gpaw.new.ibzwfs import IBZWaveFunctions
 from gpaw.spline import Spline
-from gpaw.typing import Array2D
+from gpaw._typing import Array2D
 
 
 def get_wannier_integrals(ibzwfs: IBZWaveFunctions,

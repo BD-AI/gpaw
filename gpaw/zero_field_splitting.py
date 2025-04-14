@@ -18,7 +18,7 @@ from ase.units import Bohr, Ha, _c, _e, _hplanck
 
 from gpaw.calculator import GPAW
 from gpaw.grid_descriptor import GridDescriptor
-from gpaw.typing import Array1D, Array2D, Array4D
+from gpaw._typing import Array1D, Array2D, Array4D
 from gpaw.hyperfine import alpha  # fine-structure constant: ~ 1 / 137
 from gpaw.setup import Setup
 from gpaw.pw.lfc import PWLFC

@@ -14,7 +14,7 @@ from gpaw.kpt_descriptor import KPointDescriptor
 from gpaw.mpi import serial_comm
 from gpaw.pw.descriptor import PWDescriptor
 from gpaw.pw.lfc import PWLFC
-from gpaw.typing import Array3D
+from gpaw._typing import Array3D
 from gpaw.xc import XC
 from gpaw.xc.kernel import XCNull
 from gpaw.xc.tools import vxc

@@ -1,7 +1,7 @@
 from ase import Atoms
 
 from gpaw.calculator import GPAW
-from gpaw.typing import Array3D
+from gpaw._typing import Array3D
 
 
 class WannierFunctions:

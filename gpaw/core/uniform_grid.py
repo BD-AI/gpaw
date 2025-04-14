@@ -13,8 +13,9 @@ from gpaw.gpu import as_np, cupy_is_fake
 from gpaw.grid_descriptor import GridDescriptor
 from gpaw.mpi import MPIComm, serial_comm
 from gpaw.new import zips
-from gpaw.typing import (Array1D, Array2D, Array3D, Array4D, ArrayLike1D,
-                         ArrayLike2D, Vector)
+from gpaw._typing import (Array1D, Array2D, Array3D,
+                          Array4D, ArrayLike1D,
+                          ArrayLike2D, Vector)
 from gpaw.new.c import add_to_density, add_to_density_gpu, symmetrize_ft
 from gpaw.fd_operators import Gradient
 

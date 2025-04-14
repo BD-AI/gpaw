@@ -11,7 +11,7 @@ from gpaw.new.energies import DFTEnergies
 from gpaw.new.ibzwfs import IBZWaveFunctions
 from gpaw.new.pot_calc import PotentialCalculator
 from gpaw.mpi import broadcast_float
-from gpaw.typing import Array1D
+from gpaw._typing import Array1D
 
 
 class Eigensolver:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 import numpy as np
-from gpaw.typing import Array1D
+from gpaw._typing import Array1D
 
 
 def sampling_branches(w_dist: Array1D,

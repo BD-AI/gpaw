@@ -10,7 +10,7 @@ import numpy as np
 from gpaw.convergence_criteria import (Criterion, check_convergence,
                                        dict2criterion)
 from gpaw.scf import write_iteration
-from gpaw.typing import Array2D
+from gpaw._typing import Array2D
 from gpaw.new.logger import indent
 from gpaw import KohnShamConvergenceError
 from gpaw.new.energies import DFTEnergies

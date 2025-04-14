@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from ase.dft.kpoints import monkhorst_pack
 from gpaw.mpi import MPIComm
-from gpaw.typing import Array1D, ArrayLike2D
+from gpaw._typing import Array1D, ArrayLike2D
 from gpaw.symmetry import reduce_kpts
 if TYPE_CHECKING:
     from gpaw.new.symmetry import Symmetries

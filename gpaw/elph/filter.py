@@ -5,7 +5,7 @@ import numpy.linalg as la
 from ase import Atoms
 import ase.units as units
 
-from gpaw.typing import ArrayND
+from gpaw._typing import ArrayND
 
 
 def fourier_filter(atoms: Atoms, supercell: tuple, V1t_xG: ArrayND,

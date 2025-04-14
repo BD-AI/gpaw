@@ -9,7 +9,7 @@ from gpaw.new.potential import Potential
 from gpaw.new.pwfd.wave_functions import PWFDWaveFunctions
 from gpaw.new.wave_functions import WaveFunctions
 from gpaw.setup import Setups
-from gpaw.typing import Array2D
+from gpaw._typing import Array2D
 
 
 class LCAOWaveFunctions(WaveFunctions):

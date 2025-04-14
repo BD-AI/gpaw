@@ -23,7 +23,7 @@ from gpaw.new.pot_calc import PotentialCalculator
 from gpaw.setup import Setup
 from gpaw.spline import Spline
 from gpaw.utilities.timing import NullTimer
-from gpaw.typing import Array3D
+from gpaw._typing import Array3D
 from gpaw.new.scf import SCFContext
 
 

@@ -10,7 +10,7 @@ from gpaw.gpu import as_np
 from gpaw.mpi import broadcast_exception
 from gpaw.new.pwfd.eigensolver import PWFDEigensolver, calculate_residuals
 from gpaw.new.pwfd.wave_functions import PWFDWaveFunctions
-from gpaw.typing import Array2D
+from gpaw._typing import Array2D
 from gpaw.new import trace, tracectx
 
 

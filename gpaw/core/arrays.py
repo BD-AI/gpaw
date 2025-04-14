@@ -8,7 +8,7 @@ from ase.io.ulm import NDArrayReader
 from gpaw.core.domain import Domain
 from gpaw.core.matrix import Matrix
 from gpaw.mpi import MPIComm
-from gpaw.typing import Array1D, Self, ArrayND
+from gpaw._typing import Array1D, Self, ArrayND
 from gpaw.gpu import XP
 
 if TYPE_CHECKING:

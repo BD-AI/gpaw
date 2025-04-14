@@ -5,7 +5,7 @@ from ase.units import Bohr
 from ase.utils.timing import Timer
 from gpaw.poisson import _PoissonSolver, create_poisson_solver
 from gpaw.utilities.gauss import Gaussian
-from gpaw.typing import Array1D
+from gpaw._typing import Array1D
 from gpaw.utilities.timing import nulltimer, NullTimer
 
 from ase.utils.timing import timer

@@ -10,7 +10,7 @@ from ase.units import Bohr, Hartree
 from gpaw.calculator import GPAW
 from gpaw.lcao.tightbinding import TightBinding  # as LCAOTightBinding
 from gpaw.lcao.tools import get_bfi
-from gpaw.typing import Array1D, Array2D, Array4D
+from gpaw._typing import Array1D, Array2D, Array4D
 from gpaw.utilities.blas import r2k
 from gpaw.utilities.tools import lowdin, tri2full
 from scipy.linalg import eigh

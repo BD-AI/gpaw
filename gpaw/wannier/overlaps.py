@@ -9,7 +9,7 @@ from gpaw.new.ase_interface import ASECalculator as GPAW
 from gpaw.kpt_descriptor import KPointDescriptor
 from gpaw.projections import Projections
 from gpaw.setup import Setup
-from gpaw.typing import Array2D, Array3D, Array4D, ArrayLike1D
+from gpaw._typing import Array2D, Array3D, Array4D, ArrayLike1D
 from gpaw.utilities.partition import AtomPartition
 
 from .functions import WannierFunctions

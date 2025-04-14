@@ -6,7 +6,7 @@ import numpy as np
 import scipy.linalg as lalg
 from copy import deepcopy
 from typing import Callable, cast
-from gpaw.typing import ArrayND, IntVector, RNG
+from gpaw._typing import ArrayND, IntVector, RNG
 
 
 def expm_ed(a_mat, evalevec=False):

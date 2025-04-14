@@ -5,7 +5,7 @@ import numpy as np
 from ase import Atoms
 from gpaw.new.ase_interface import ASECalculator, GPAW
 from gpaw.point_groups import SymmetryChecker, point_group_names
-from gpaw.typing import Array1D, Array3D
+from gpaw._typing import Array1D, Array3D
 
 
 class CubeCalc:

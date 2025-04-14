@@ -6,7 +6,7 @@ from gpaw.hamiltonian import Hamiltonian
 from gpaw.pw.lfc import PWLFC
 from gpaw.pw.poisson import (ChargedReciprocalSpacePoissonSolver,
                              ReciprocalSpacePoissonSolver)
-from gpaw.typing import Array3D
+from gpaw._typing import Array3D
 
 
 class ReciprocalSpaceHamiltonian(Hamiltonian):

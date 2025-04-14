@@ -9,7 +9,7 @@ from gpaw.new.calculation import DFTState
 from gpaw.new.fd.pot_calc import FDPotentialCalculator
 from gpaw.new.hamiltonian import Hamiltonian
 from gpaw.new.lcao.wave_functions import LCAOWaveFunctions
-from gpaw.typing import Array2D, Array3D
+from gpaw._typing import Array2D, Array3D
 
 
 class HamiltonianMatrixCalculator:

@@ -1,7 +1,7 @@
 import numpy as np
 
 from gpaw.mpi import world
-from gpaw.typing import ArrayND
+from gpaw._typing import ArrayND
 
 
 # NOTE: This routine is not specific to Raman per se. Maybe it should go

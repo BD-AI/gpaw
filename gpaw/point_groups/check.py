@@ -7,7 +7,7 @@ from ase import Atoms
 from numpy.linalg import det, inv, solve
 from scipy.ndimage import map_coordinates
 
-from gpaw.typing import Array1D, Array2D, Array3D, ArrayLike
+from gpaw._typing import Array1D, Array2D, Array3D, ArrayLike
 
 from . import PointGroup
 

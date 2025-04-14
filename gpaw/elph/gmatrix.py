@@ -34,7 +34,7 @@ from ase.utils.timing import Timer, timer
 
 from gpaw.calculator import GPAW
 from gpaw.mpi import world
-from gpaw.typing import ArrayND
+from gpaw._typing import ArrayND
 
 from .supercell import Supercell
 

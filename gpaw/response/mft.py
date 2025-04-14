@@ -5,7 +5,7 @@ import warnings
 
 import numpy as np
 
-from gpaw.typing import Vector
+from gpaw._typing import Vector
 from gpaw.response import ResponseGroundStateAdaptable, ResponseContextInput
 from gpaw.response.frequencies import ComplexFrequencyDescriptor
 from gpaw.response.chiks import (ChiKSCalculator, RealAxisWarning,

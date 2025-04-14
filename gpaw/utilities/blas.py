@@ -17,7 +17,7 @@ import numpy as np
 import scipy.linalg.blas as blas
 from gpaw import debug
 from gpaw.new import prod
-from gpaw.typing import Array2D, ArrayND
+from gpaw._typing import Array2D, ArrayND
 from gpaw.utilities import is_contiguous
 
 

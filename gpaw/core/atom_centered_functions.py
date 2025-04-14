@@ -10,7 +10,7 @@ from gpaw.lfc import LocalizedFunctionsCollection as LFC
 from gpaw.mpi import MPIComm, serial_comm
 from gpaw.new import zips, trace
 from gpaw.spline import Spline
-from gpaw.typing import Array1D, ArrayLike2D
+from gpaw._typing import Array1D, ArrayLike2D
 from gpaw.gpu import XP
 
 if TYPE_CHECKING:

@@ -14,7 +14,7 @@ from gpaw.atom.aeatom import (AllElectronAtom, Channel, GaussianBasis, colors,
 from gpaw.basis_data import Basis, BasisFunction
 from gpaw.gaunt import gaunt
 from gpaw.setup_data import SetupData
-from gpaw.typing import Array2D
+from gpaw._typing import Array2D
 from gpaw.utilities import pack_hermitian
 from gpaw.xc.ri.ribasis import generate_ri_basis
 from gpaw.xc.ri.spherical_hse_kernel import RadialHSE

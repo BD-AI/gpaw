@@ -15,7 +15,7 @@ from gpaw.pw.descriptor import PWDescriptor
 from gpaw.mpi import serial_comm
 from gpaw.setup import Setup
 from gpaw.spline import Spline
-from gpaw.typing import Array3D
+from gpaw._typing import Array3D
 
 
 class Interpolator:
