@@ -5,7 +5,7 @@ Simulating an XAS spectrum
 First we must create a core hole setup.  This can be done with the
 :program:`gpaw-setup` command::
 
-    gpaw-setup -f PBE N --name hch1s --core-hole=1s,0.5
+    gpaw-setup -f PBE N --name 1s05ch --core-hole=1s,0.5
 
 or you can write a small script to do it:
 
@@ -17,6 +17,9 @@ Set the location of setups as described here:
 
 Spectrum calculation using unoccupied states
 ============================================
+
+1s Transition potential
+-----------------------
 
 We do a "ground state" calculation with a core hole. Use a lot of
 unoccupied states.
@@ -42,6 +45,26 @@ Plot the spectrum:
 .. figure:: xas_h2o_spectrum.png
    :width: 400 px
 
+2p Transition potential
+-----------------------
+The 2p transitions are calculated similar to the 1s
+spectrum, involving a ground state calculation that includes a core hole.
+The dipole matrix elements can be written out, allowing
+to restart the XAS calculation without using the calculator object.
+These files are much smaller than `.gpw` files.
+
+.. literalinclude:: run_2p.py
+
+The 2p calculations require to take spin-orbit
+splitting into account. This is due to the non-zero angular momentum
+of the initial state. The spin-orbit splitting can be determined
+experimentally or calculated theoretically; we have utilized
+the experimental value here.
+
+.. literalinclude:: plot_2p.py
+
+.. figure:: xas_h2s_spectrum.png
+   :width: 400 px
 
 Haydock recursion method
 ========================
