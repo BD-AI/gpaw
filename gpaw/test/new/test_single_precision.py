@@ -51,15 +51,25 @@ def run_single_precision(dtype, gpu):
     atoms.calc = GPAW(xc={'name': 'LDA'},
                       symmetry='off',
                       random=True,
-                      convergence={'energy': 1e-5,
-                                   'forces': 1e-3},
+                      convergence={'maximum iterations': 1},
                       mode={'name': 'pw',
                             'ecut': 200.0,
                             'dtype': dtype},
+                      eigensolver={'name': 'dav',
+                                   'niter': 5},
                       parallel={'gpu': gpu}
                       )
+    atoms.get_potential_energy()
 
+    atoms.calc.dft.params.convergence = {'energy': 1e-4,
+                                         'density': 1e-4,
+                                         'eigenstates': 1e-7}
+    atoms.calc.dft.params.eigensolver = {'name': 'rmm-diis',
+                                         'niter': 5,
+                                         'trial_step': 0.1}
+    atoms.calc.create_new_calculation_from_old(atoms)
     e_pot = atoms.get_potential_energy()
+
     expected_e = 9.595593485742606
 
     assert atoms.calc.wfs.dtype == dtype
