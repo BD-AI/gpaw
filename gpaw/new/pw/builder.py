@@ -257,36 +257,59 @@ class PWDFTComponentsBuilder(PWFDDFTComponentsBuilder):
             return psit_nsG
 
     def read_ibz_wave_functions(self, reader):
+        from gpaw.utilities import as_dtype_precision
+
+        # Determine stored precision and target dtype
+        stored_precision = ('single' if reader.get('precision', 'double') ==
+                            'single' else 'double')
+        target_dtype = as_dtype_precision(self.dtype, stored_precision)
+
+        # Temporarily modify self.dtype so the base class creates the right
+        # dtype
+        original_dtype = self.dtype
+        self.dtype = target_dtype
+
         ibzwfs = super().read_ibz_wave_functions(reader)
 
+        # Restore original dtype
+        self.dtype = original_dtype
+
         if 'coefficients' not in reader.wave_functions:
+            # No coefficients to read, but dtype should be correct from base
+            # class
+            ibzwfs.dtype = target_dtype
             return ibzwfs
 
-        singlep = reader.get('precision', 'double') == 'single'
+        # Determine FFT layout for G-vector ordering check
+        # Use target dtype since that's what we're reading into
+        use_real_fft_layout = None
+        if 'indices' in reader.wave_functions:
+            use_real_fft_layout = np.issubdtype(target_dtype, np.floating)
+
         c = reader.bohr**1.5
         if reader.version < 0:
             c = 1  # very old gpw file
         elif reader.version < 4:
             c /= self.grid.size_c.prod()
 
-        index_kG = reader.wave_functions.indices
+        if 'indices' in reader.wave_functions:
+            index_kG = reader.wave_functions.indices
 
-        if self.ncomponents == 4:
-            shape = (self.nbands, 2)
-        else:
-            shape = (self.nbands,)
+        shape = (self.nbands, 2) if self.ncomponents == 4 else (self.nbands,)
 
         for wfs in ibzwfs:
-            pw = self.wf_desc.new(kpt=wfs.kpt_c)
-            if wfs.spin == 0:
-                check_g_vector_ordering(self.grid, pw, index_kG[wfs.k])
+            pw = self.wf_desc.new(kpt=wfs.kpt_c, dtype=target_dtype)
+            if wfs.spin == 0 and 'indices' in reader.wave_functions:
+                check_g_vector_ordering(self.grid, pw, index_kG[wfs.k],
+                                        use_real_fft_layout)
 
             index = (wfs.spin, wfs.k) if self.ncomponents != 4 else (wfs.k,)
             data = reader.wave_functions.proxy('coefficients', *index)
             data.scale = c
             data.length_of_last_dimension = pw.shape[-1]
 
-            if self.communicators['w'].size == 1 and not singlep:
+            if (self.communicators['w'].size == 1 and
+                    stored_precision == 'double'):
                 orig_shape = data.shape
                 data.shape = shape + pw.shape
                 wfs.psit_nX = pw.from_data(data)
@@ -304,21 +327,35 @@ class PWDFTComponentsBuilder(PWFDDFTComponentsBuilder):
                 else:
                     data = [None] * (n2 - n1)
                 for psit_G, array in zips(wfs.psit_nX, data):
-                    if singlep:
+                    if stored_precision == 'single':
                         psit_G.scatter_from(as_double_precision(array))
                     else:
                         psit_G.scatter_from(array)
+
+        # Update the ibzwfs dtype to match the target dtype
+        ibzwfs.dtype = target_dtype
 
         return ibzwfs
 
 
 def check_g_vector_ordering(grid: UGDesc,
                             pw: PWDesc,
-                            index_G: Array1D) -> None:
+                            index_G: Array1D,
+                            use_real_fft_layout: bool | None = None) -> None:
+    """Verify that stored G-vector indices match expected ordering."""
     size = tuple(grid.size)
-    if np.issubdtype(pw.dtype, np.floating):
+
+    # Use real FFT layout if specified, otherwise infer from pw.dtype
+    if use_real_fft_layout is None:
+        use_real_fft_layout = np.issubdtype(pw.dtype, np.floating)
+
+    if use_real_fft_layout:
         size = (size[0], size[1], size[2] // 2 + 1)
-    index0_G = pw.indices(size)
-    nG = len(index0_G)
-    assert (index0_G == index_G[:nG]).all()
-    assert (index_G[nG:] == -1).all()
+
+    expected_indices = pw.indices(size)
+    nG = len(expected_indices)
+
+    if not (expected_indices == index_G[:nG]).all():
+        raise AssertionError("G-vector ordering mismatch")
+    if not (index_G[nG:] == -1).all():
+        raise AssertionError("Invalid padding in stored G-vector indices")

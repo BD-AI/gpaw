@@ -17,7 +17,7 @@ from gpaw.new.potential import Potential
 from gpaw.new.pwfd.wave_functions import PWFDWaveFunctions
 from gpaw.new.wave_functions import WaveFunctions
 from gpaw.typing import Array1D, Array2D, Self
-from gpaw.utilities import pack_density
+from gpaw.utilities import pack_density, as_complex_dtype
 
 if TYPE_CHECKING:
     from gpaw.new.density import Density
@@ -373,7 +373,8 @@ class IBZWaveFunctions(Generic[WFT]):
         # to only one band at a time XXX
         xshape = self.get_max_shape(global_shape=True)
         shape = spin_k_shape + (self.nbands,) + xshape
-        dtype = complex if self.mode == 'pw' else self.dtype
+        dtype = (as_complex_dtype(self.dtype) if self.mode == 'pw'
+                 else self.dtype)
         dtype_write = flags.storage_dtype(dtype)
         c = 1.0 if self.mode == 'lcao' else Bohr**-1.5
 
@@ -397,12 +398,17 @@ class IBZWaveFunctions(Generic[WFT]):
                                 buf_nX[..., x:] = 0.0
                                 coef_nX = buf_nX
                         if rank == 0:
-                            writer.fill(flags.to_storage_dtype(coef_nX * c))
+                            coef_nX = flags.to_storage_dtype(coef_nX)
+                            # Convert c to the same dtype as coef_nX
+                            c_converted = np.asarray(c, dtype=coef_nX.dtype)
+                            writer.fill(coef_nX * c_converted)
                         else:
                             self.kpt_comm.send(coef_nX, 0)
                 elif self.comm.rank == 0:
                     self.kpt_comm.receive(buf_nX, rank)
-                    writer.fill(flags.to_storage_dtype(buf_nX * c))
+                    buf_nX = flags.to_storage_dtype(buf_nX)
+                    c_converted = np.asarray(c, dtype=buf_nX.dtype)
+                    writer.fill(buf_nX * c_converted)
 
     def write_summary(self, log):
         fl = self.fermi_levels * Ha
