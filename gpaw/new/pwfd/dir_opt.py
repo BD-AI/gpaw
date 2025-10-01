@@ -10,26 +10,27 @@ from gpaw.new.pwfd.eigensolver import PWFDEigensolver
 from gpaw.new.hamiltonian import Hamiltonian
 from gpaw.new.potential import Potential
 from gpaw.new.ibzwfs import IBZWaveFunctions
-from gpaw.new.pwfd.lbfgs import LBFGS
+from gpaw.new.etdm.searchdir import LBFGSAdapter
 from gpaw.new.energies import DFTEnergies
 from gpaw.new import trace
 
 
-class ETDM(PWFDEigensolver):
+class DirOptPWFD(PWFDEigensolver):
     def __init__(self,
                  *,
                  hamiltonian,
                  excited_state: bool = False,
                  converge_unocc: bool = False):
-        self.search_dir = LBFGS()
+        # Lazy initialization of search_dir, done later in iterate()
+        self.search_dir: LBFGSAdapter | None = None
         self.grad_unX: list[XArray] = []
         self.converge_unocc = converge_unocc
         self.dS_aii: AtomArrays
         self.nocc_s: list[int] = []
         super().__init__(hamiltonian)
 
-    def new(self, **params) -> ETDM:
-        return ETDM(**params)
+    def new(self, **params) -> DirOptPWFD:
+        return DirOptPWFD(**params)
 
     @trace
     def iterate(self,
@@ -108,6 +109,24 @@ class ETDM(PWFDEigensolver):
             pg_nX.data *= -1.0 / (2 * (3 - len(self.nocc_s)))
             pg_unX.append(pg_nX)
 
+        # Initialize LBFGSAdapter here (once we know the shape/dtype)
+        if self.search_dir is None:
+            # Grab the first wave function data to infer array properties
+            first = psit_unX[0].data
+
+            # The new LBFGS optimizer works on NumPy arrays, so we need the full shape
+            array_shape = (len(psit_unX),) + first.shape
+
+            # Data type of the wave function 
+            dtype = first.dtype
+
+            # Communication object 
+            kpt_comm = getattr(ibzwfs, 'kpt_comm', None)
+
+            # Create the adapter that bridges ETDM’s vector-based interface
+            # with the new LBFGS implementation
+            self.search_dir = LBFGSAdapter(array_shape, kpt_comm, dtype)
+
         p_unX = self.search_dir.update(psit_unX, pg_unX)
         for wfs, p_nX in zips(ibzwfs, p_unX):
             # why no dS_aii term? what happens to paw correction?
@@ -151,6 +170,7 @@ class ETDM(PWFDEigensolver):
             grad_nX.data *= weight_n[:, np.newaxis]
 
         return 0.0, error, energies
+
 
     def postprocess(self, ibzwfs, density, potential, hamiltonian):
 
