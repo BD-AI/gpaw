@@ -36,6 +36,7 @@ htmlcov/
 *.gz
 N.LDA
 *.gpw
+*.ulm
 *.npy
 *.npz
 theme.css
