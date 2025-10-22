@@ -19,6 +19,8 @@ from gpaw.new.c import pw_insert_gpu
 from gpaw.new import trace
 from gpaw.typing import Array1D, Array3D, DTypeLike, IntVector
 from gpaw.gpu import is_hip
+from gpaw import debug
+
 
 ESTIMATE = 64
 MEASURE = 0
@@ -371,19 +373,27 @@ class FFTPlan:
 
 class FFTWPlan(FFTPlan):
     """FFTW3 3d transform."""
+
     def __init__(self, in_R, out_R, sign, flags=MEASURE):
         if not have_fftw():
             raise ImportError('Not compiled with FFTW.')
-        self._ptr = cgpaw.FFTWPlan(in_R, out_R, sign, flags)
+        # fftw_plan handle (integer)
+        self._handle = cgpaw.FFTWPlan(in_R, out_R, sign, flags)
         FFTPlan.__init__(self, in_R, out_R, sign, flags)
 
     def execute(self):
-        cgpaw.FFTWExecute(self._ptr)
+        """"""
+        if debug:
+            # Arrays must be the same as when the plan was created
+            # TODO: even stricter checks?
+            check_fftw_inputs(self.in_R, self.out_R)
+
+        cgpaw.FFTWExecute(self._handle)
 
     def __del__(self):
-        if getattr(self, '_ptr', None):
-            cgpaw.FFTWDestroy(self._ptr)
-        self._ptr = None
+        if getattr(self, '_handle', None):
+            cgpaw.FFTWDestroy(self._handle)
+        self._handle = None
 
 
 class NumpyFFTPlan(FFTPlan):
