@@ -11,11 +11,6 @@
 #define assert_compatible_dtype(arr, ctype) \
     assert(PyArray_ITEMSIZE(arr) == sizeof(ctype));
 
-void assert_is_c_contiguous(PyArrayObject* arr)
-{
-    assert(PyArray_IS_C_CONTIGUOUS(arr));
-}
-
 
 /* Create plan and return the plan handle as Python integer */
 PyObject * FFTWPlan(PyObject *self, PyObject *args)
@@ -38,9 +33,6 @@ PyObject * FFTWPlan(PyObject *self, PyObject *args)
     PyArrayObject* in = (PyArrayObject*)in_obj;
     PyArrayObject* out = (PyArrayObject*)out_obj;
 
-    assert_is_c_contiguous(in);
-    assert_is_c_contiguous(out);
-
     fftw_plan plan;
 
     const int ndim = PyArray_NDIM(in);
@@ -55,10 +47,16 @@ PyObject * FFTWPlan(PyObject *self, PyObject *args)
         dims_out[i] = (int)PyArray_DIMS(out)[i];
     }
 
+    // NB: For real FFT the real array won't have flags.c_contiguous set, because of how
+    // Numpy interprets the padding + slicing. Not sure if this is a good thing?
+    // In any case we only assert contiguity of the complex array here.
+
     if (PyArray_DESCR(in)->type_num == NPY_DOUBLE)
     {
         assert_compatible_dtype(in, double);
         assert_compatible_dtype(out, double complex);
+
+        assert(PyArray_IS_C_CONTIGUOUS(out));
 
         plan = fftw_plan_dft_r2c(ndim, dims_in,
                                   (double *)indata,
@@ -70,6 +68,8 @@ PyObject * FFTWPlan(PyObject *self, PyObject *args)
         assert_compatible_dtype(in, double complex);
         assert_compatible_dtype(out, double);
 
+        assert(PyArray_IS_C_CONTIGUOUS(in));
+
         plan = fftw_plan_dft_c2r(ndim, dims_out,
                                   (fftw_complex *)indata,
                                   (double *)outdata,
@@ -79,6 +79,9 @@ PyObject * FFTWPlan(PyObject *self, PyObject *args)
     {
         assert_compatible_dtype(in, double complex);
         assert_compatible_dtype(out, double complex);
+
+        assert(PyArray_IS_C_CONTIGUOUS(in));
+        assert(PyArray_IS_C_CONTIGUOUS(out));
 
         plan = fftw_plan_dft(ndim, dims_out,
                               (fftw_complex *)indata,

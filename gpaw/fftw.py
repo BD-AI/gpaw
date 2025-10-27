@@ -116,6 +116,7 @@ class FFTPlans:
         if np.issubdtype(dtype, np.floating):
             self.shape = (size_c[0], size_c[1], size_c[2] // 2 + 1)
             self.tmp_Q = empty(self.shape, as_complex_dtype(dtype))
+            # Real data with padding. NB: Numpy marks this as non-c-contiguous
             self.tmp_R = self.tmp_Q.view(dtype)[:, :, :size_c[2]]
         else:
             self.shape = tuple(size_c)
@@ -383,11 +384,6 @@ class FFTWPlan(FFTPlan):
 
     def execute(self):
         """"""
-        if debug:
-            # Arrays must be the same as when the plan was created
-            # TODO: even stricter checks?
-            check_fftw_inputs(self.in_R, self.out_R)
-
         cgpaw.FFTWExecute(self._handle)
 
     def __del__(self):
