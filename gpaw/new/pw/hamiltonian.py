@@ -44,22 +44,34 @@ class PWHamiltonian(Hamiltonian):
             if pw_local is None:
                 pw_local = pw.new(comm=None)
                 self.pw_cache[key] = pw_local
-        psit_G = pw_local.empty(xp=xp)
-        e_kin_G = xp.asarray(psit_G.desc.ekin_G)
-        domain_comm = psit_nG.desc.comm
-        mynbands = psit_nG.mydims[0]
-        vtpsit_G = pw_local.empty(xp=xp)
 
-        for n1 in range(0, mynbands, domain_comm.size):
-            n2 = min(n1 + domain_comm.size, mynbands)
-            psit_nG[n1:n2].gather_all(psit_G)
-            if domain_comm.rank < n2 - n1:
+        reqs = psit_nG.domain_a2a_bands(blocking=False)
+        out_nG.domain_a2a_bands(transfer_data=False)  # Since data gets overwritten
+        e_kin_G = xp.asarray(pw_local.ekin_G)
+        domain_comm = psit_nG.desc.comm
+        reqs2 = []
+
+        # for n, (req, out_G) in enumerate(zip(reqs, out_nG.data)): Not all ranks have equal bands :(
+        for n in range(psit_nG.maxbands):
+            if n < psit_nG.data.shape[0]:
+                if reqs[n] is not None:
+                    domain_comm.wait(reqs[n])
+                psit_G = pw_local.from_data(data=psit_nG.data[n])
+                vtpsit_G = pw_local.from_data(data=out_nG.data[n])
                 psit_G.ifft(out=tmp_R, plan=self.plan)
                 tmp_R.data *= vt_R.data
                 tmp_R.fft(out=vtpsit_G, plan=self.plan)
-                psit_G.data *= e_kin_G
-                vtpsit_G.data += psit_G.data
-            out_nG[n1:n2].scatter_from_all(vtpsit_G)
+                # psit_G.data *= e_kin_G
+                # vtpsit_G.data += psit_G.data
+                vtpsit_G.data += psit_G.data * e_kin_G
+            reqs2.append(psit_nG.domain_a2a_bands(blocking=False, index=n))
+            reqs2.append(out_nG.domain_a2a_bands(blocking=False, index=n))
+        
+        for req in reqs2:
+            if req is not None:
+                domain_comm.wait(req)
+        psit_nG.domain_a2a_bands(transfer_data=False)
+        out_nG.domain_a2a_bands(transfer_data=False)
 
     def apply_mgga(self,
                    dedtaut_R: UGArray,
