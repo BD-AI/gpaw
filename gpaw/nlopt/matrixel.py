@@ -1,17 +1,20 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+import warnings
 
 from ase.parallel import parprint
+from ase.units import alpha
 from ase.utils.timing import Timer
 from pathlib import Path
 import numpy as np
 
+from gpaw.gaunt import gaunt
 from gpaw.new.ase_interface import ASECalculator
+from gpaw.nlopt.adapters import CollinearGSInfo, NoncollinearGSInfo
 from gpaw.nlopt.basic import NLOData
 from gpaw.utilities.progressbar import ProgressBar
 
 if TYPE_CHECKING:
-    from gpaw.nlopt.adapters import CollinearGSInfo, NoncollinearGSInfo
     from gpaw.typing import ArrayND
 
 
@@ -63,13 +66,12 @@ def get_mml(gs: CollinearGSInfo | NoncollinearGSInfo,
         wfs = gs.get_wfs(wfs_s, spin)
 
         with timer('Contribution from pseudo wave functions'):
-            G_plus_k_Gv, u_nG = gs.get_plane_wave_coefficients(wfs,
-                                                               bands, spin)
+            G_plus_k_Gv, u_nG = gs.get_plane_wave_coefs(wfs, bands, spin)
             p_vnn = np.einsum('Gv,mG,nG->vmn',
                               G_plus_k_Gv, u_nG.conj(), u_nG) * gs.ucvol
 
         with timer('Contribution from PAW corrections'):
-            P_ani = gs.get_wave_function_projections(wfs, bands, spin)
+            P_ani = gs.get_paw_projection_coefs(wfs, bands, spin)
             for P_ni, nabla_iiv in zip(P_ani.values(), gs.nabla_aiiv):
                 p_vnn -= 1j * np.einsum('mi,nj,ijv->vmn',
                                         P_ni.conj(), P_ni, nabla_iiv)
@@ -81,9 +83,241 @@ def get_mml(gs: CollinearGSInfo | NoncollinearGSInfo,
 
     if master:
         pb.finish()
-        timer.write()
 
     return p_qvnn
+
+def get_vmlsr(gs: NoncollinearGSInfo,
+              bands: slice) -> ArrayND:
+    """
+    Compute the scalar relativistic corrections to velocity matrix elements.
+
+    Parameters
+    ----------
+    gs
+        Ground state adapter.
+    bands
+        Range of bands.
+
+    Returns
+    -------
+    vsr_qvnn
+        Scalar relativistic corrections to the velocity matrix elements.
+    """
+
+    parprint('Calculating scalar relativistic corrections to velocity matrix elements.')
+
+    # Allocate the matrix elements
+    ibzwfs = gs.ibzwfs
+    master = (ibzwfs.kpt_comm.rank == 0)
+    nb = bands.stop - bands.start
+    nq = len(ibzwfs.q_k.keys())
+    vsr_qvnn = np.empty([nq, 3, nb, nb], dtype=complex)
+
+    G_vLL = get_gaunt_coefs()
+    Y_vLL = get_gauntnabla_coefs():
+    if master:
+        pb = ProgressBar()
+
+    for wfs_s in ibzwfs.wfs_qs:
+        vsr_vnn = np.zeros((3, nb, nb), dtype=complex)
+
+        wfs = gs.get_wfs(wfs_s, 0)
+        P_up_ani = gs.get_paw_projection_coefs(wfs, bands, 0)
+        P_dn_ani = gs.get_paw_projection_coefs(wfs, bands, 1)
+        for (setup, dUdr_q), (P_up_ni, P_dn_ni) in zip(zip(gs.setups,
+                                                           gs.dUdr_aq),
+                                                       zip(P_up_ani.values(),
+                                                           P_dn_ani.values())):
+            vsr_vnn += vsr_1k_1atom(setup, dUdr_q, P_up_ni, P_dn_ni, G_vLL)
+
+        vsr_qvnn[wfs.q] = vsr_vnn
+
+        if master:
+            pb.update(wfs.q / nq)
+
+    if master:
+        pb.finish()
+
+    return vsr_qvnn
+
+
+def vsr_1k_1atom(setup, dUdr_q, P_up_ni, P_dn_ni, G_vLL):
+    vsr_vnn = np.zeros([3, P_up_ni.shape[0], P_up_ni.shape[0]], dtype=complex)
+
+    l_j = setup.l_j
+    nj = len(l_j)
+
+    islice1 = slice(0, 0)
+    for j1, l1 in enumerate(l_j):
+        islice1 = slice(islice1.stop, islice1.stop + 2 * l1 + 1)
+        Lslice1 = slice(l1**2, (l1 + 1)**2)
+        P1_up_ni = P_up_ni[:, islice1].conj()
+        P1_dn_ni = P_dn_ni[:, islice1].conj()
+
+        islice2 = slice(0, 0)
+        for j2, l2 in enumerate(l_j):
+            islice2 = slice(islice2.stop, islice2.stop + 2 * l2 + 1)
+            if l1 == l2:
+                continue  # No s-s, p-p or d-d coupling.
+            if (l1 == 0 and l2 == 2) or (l1 == 2 and l2 == 0):
+                continue  # No s-d or d-s coupling.
+            Lslice2 = slice(l2**2, (l2 + 1)**2)
+            P2_up_ni = P_up_ni[:, islice2]
+            P2_dn_ni = P_dn_ni[:, islice2]
+
+            # Radial part
+            dUdr = dUdr_q[j2 + j1 * nj - j1 * (j1 + 1) // 2 if j1 < j2
+                          else j1 + j2 * nj - j2 * (j2 + 1) // 2]
+
+            # Angular part
+            Gx_ii, Gy_ii, Gz_ii = G_vLL[:, Lslice1, Lslice2]
+
+            # Spin part
+            P_upup = np.einsum('mi,nj->mnij', P1_up_ni, P2_up_ni)
+            P_updn = np.einsum('mi,nj->mnij', P1_up_ni, P2_dn_ni)
+            P_dnup = np.einsum('mi,nj->mnij', P1_dn_ni, P2_up_ni)
+            P_dndn = np.einsum('mi,nj->mnij', P1_dn_ni, P2_dn_ni)
+
+            P_sigmax_nnii = P_updn + P_dnup
+            P_sigmay_nnii = - 1j * (P_updn - P_dnup)
+            P_sigmaz_nnii = P_upup - P_dndn
+
+            # Matrix elements
+            vsr_vnn[0] += 
+
+            vsr_vnn[1] +=
+
+            vsr_vnn[2] +=
+
+    return vsr_vnn
+
+
+def get_vmlsoc(gs: NoncollinearGSInfo,
+               bands: slice) -> ArrayND:
+    """
+    Compute the spin–orbit correction to the velocity matrix elements.
+
+    Parameters
+    ----------
+    gs
+        Ground state adapter.
+    bands
+        Range of bands.
+
+    Returns
+    -------
+    vsoc_kvnn
+        Spin-orbit corrections to the velocity matrix elements.
+    """
+
+    parprint('Calculating spin–orbit correction to velocity matrix elements.')
+
+    # Allocate the matrix elements
+    ibzwfs = gs.ibzwfs
+    master = (ibzwfs.kpt_comm.rank == 0)
+    nb = bands.stop - bands.start
+    nq = len(ibzwfs.q_k.keys())
+    vsoc_qvnn = np.empty([nq, 3, nb, nb], dtype=complex)
+
+    G_vLL = get_gaunt_coefs()
+    if master:
+        pb = ProgressBar()
+
+    for wfs_s in ibzwfs.wfs_qs:
+        vsoc_vnn = np.empty([3, nb, nb], dtype=complex)
+
+        wfs = gs.get_wfs(wfs_s, 0)
+        P_up_ani = gs.get_paw_projection_coefs(wfs, bands, 0)
+        P_dn_ani = gs.get_paw_projection_coefs(wfs, bands, 1)
+        for (setup, dUdr_q), (P_up_ni, P_dn_ni) in zip(zip(gs.setups,
+                                                           gs.dUdr_aq),
+                                                       zip(P_up_ani.values(),
+                                                           P_dn_ani.values())):
+            vsoc_vnn += vsoc_1k_1atom(setup, dUdr_q, P_up_ni, P_dn_ni, G_vLL)
+
+        vsoc_qvnn[wfs.q] = vsoc_vnn
+
+        if master:
+            pb.update(wfs.q / nq)
+
+    if master:
+        pb.finish()
+
+    return vsoc_qvnn
+
+
+def vsoc_1k_1atom(setup, dUdr_q, P_up_ni, P_dn_ni, G_vLL):
+    vsoc_vnn = np.zeros([3, P_up_ni.shape[0], P_up_ni.shape[0]], dtype=complex)
+
+    l_j = setup.l_j
+    nj = len(l_j)
+
+    islice1 = slice(0, 0)
+    for j1, l1 in enumerate(l_j):
+        islice1 = slice(islice1.stop, islice1.stop + 2 * l1 + 1)
+        Lslice1 = slice(l1**2, (l1 + 1)**2)
+        P1_up_ni = P_up_ni[:, islice1].conj()
+        P1_dn_ni = P_dn_ni[:, islice1].conj()
+
+        islice2 = slice(0, 0)
+        for j2, l2 in enumerate(l_j):
+            islice2 = slice(islice2.stop, islice2.stop + 2 * l2 + 1)
+            if l1 == l2:
+                continue  # No s-s, p-p or d-d coupling.
+            if (l1 == 0 and l2 == 2) or (l1 == 2 and l2 == 0):
+                continue  # No s-d or d-s coupling.
+            Lslice2 = slice(l2**2, (l2 + 1)**2)
+            P2_up_ni = P_up_ni[:, islice2]
+            P2_dn_ni = P_dn_ni[:, islice2]
+
+            # Radial part
+            dUdr = dUdr_q[j2 + j1 * nj - j1 * (j1 + 1) // 2 if j1 < j2
+                          else j1 + j2 * nj - j2 * (j2 + 1) // 2]
+
+            # Angular part
+            Gx_ii, Gy_ii, Gz_ii = G_vLL[:, Lslice1, Lslice2]
+
+            # Spin part
+            P_upup = np.einsum('mi,nj->mnij', P1_up_ni, P2_up_ni)
+            P_updn = np.einsum('mi,nj->mnij', P1_up_ni, P2_dn_ni)
+            P_dnup = np.einsum('mi,nj->mnij', P1_dn_ni, P2_up_ni)
+            P_dndn = np.einsum('mi,nj->mnij', P1_dn_ni, P2_dn_ni)
+
+            P_sigmax_nnii = P_updn + P_dnup
+            P_sigmay_nnii = - 1j * (P_updn - P_dnup)
+            P_sigmaz_nnii = P_upup - P_dndn
+
+            # Matrix elements
+            vsoc_vnn[0] += dUdr * (
+                np.einsum('mnij,ij->mn', P_sigmay_nnii, Gz_ii)
+                - np.einsum('mnij,ij->mn', P_sigmaz_nnii, Gy_ii))
+
+            vsoc_vnn[1] += dUdr * (
+                np.einsum('mnij,ij->mn', P_sigmaz_nnii, Gx_ii)
+                - np.einsum('mnij,ij->mn', P_sigmax_nnii, Gz_ii))
+
+            vsoc_vnn[2] += dUdr * (
+                np.einsum('mnij,ij->mn', P_sigmax_nnii, Gy_ii)
+                - np.einsum('mnij,ij->mn', P_sigmay_nnii, Gx_ii))
+
+    return vsoc_vnn
+
+
+def get_gaunt_coefs():
+    G_LLL = gaunt(1)
+
+    G_vLL = np.zeros([3, 9, 9])
+    G_vLL[0] = G_LLL[3]  # < Y_lm | px | Y_lm >
+    G_vLL[1] = G_LLL[1]  # < Y_lm | py | Y_lm >
+    G_vLL[2] = G_LLL[2]  # < Y_lm | pz | Y_lm >
+
+    return G_vLL
+
+def get_gauntnabla_coefs():
+    Y_LLv = nabla(2)
+
+    Y_vLL = np.rollaxis(Y_LLv, 2, 0)  # Not Hermitian, do not use np.swapaxes
+    return Y_vLL
 
 
 def gather_to_master(p_qvnn, ibzwfs):
@@ -114,6 +348,7 @@ def gather_to_master(p_qvnn, ibzwfs):
 
 def make_nlodata(calc: ASECalculator | str | Path,
                  spin_string: str = 'all',
+                 add_soc_correction: bool = False,
                  ni: int | None = None,
                  nf: int | None = None) -> NLOData:
     """
@@ -149,11 +384,9 @@ def make_nlodata(calc: ASECalculator | str | Path,
 
     gs: CollinearGSInfo | NoncollinearGSInfo
     if calc.dft.density.collinear:
-        from gpaw.nlopt.adapters import CollinearGSInfo
         gs = CollinearGSInfo(calc)
     else:
-        from gpaw.nlopt.adapters import NoncollinearGSInfo
-        gs = NoncollinearGSInfo(calc)
+        gs = NoncollinearGSInfo(calc, add_soc_correction)
 
     # Start the timer
     timer = Timer()
@@ -184,8 +417,17 @@ def make_nlodata(calc: ASECalculator | str | Path,
     parprint(f'At least {est_mem:.2f} GB of memory is required on master.')
 
     # Get the energy and Fermi-Dirac occupations (data is only in master)
-    with timer('Get energies and fermi levels'):
+    with timer('Get energies wrt. Fermi level and occupations'):
         E_skn, f_skn = ibzwfs.get_all_eigs_and_occs()
+
+        E_F = ibzwfs.fermi_levels
+        assert E_F is not None and len(E_F) == 1
+        E_skn -= E_F[0]
+
+        from gpaw.occupations import fermi_dirac
+        from ase.units import Ha
+        f_skn, _, __ = fermi_dirac(E_skn, 0., 0.001 / Ha)
+
         w_sk = np.array([ibzwfs.ibz.weight_k for _ in range(gs.ndensities)])
         w_sk *= gs.bzvol * ibzwfs.spin_degeneracy
 
@@ -197,11 +439,32 @@ def make_nlodata(calc: ASECalculator | str | Path,
             p_sqvnn.append(p_qvnn)
         if not gs.collinear:
             p_sqvnn = [p_sqvnn[0] + p_sqvnn[1]]
+    if add_sr_correction:
+        assert isinstance(gs, NoncollinearGSInfo)
+        with timer('Compute and add the scalar relativistic correction '
+                   'to velocity matrix elements'):
+            vsr_qvnn = get_vmlsr(gs, bands)
+            prefactor = #alpha**2 * np.sqrt(np.pi / 12)
+            p_sqvnn = [p_sqvnn[0] + prefactor * vsr_qvnn]
+    if add_soc_correction:
+        assert isinstance(gs, NoncollinearGSInfo)
+        if not gs.soc:
+            warnings.warn('Ground state was determined without the spin–'
+                          'orbit Hamiltonian. Adding the SOC to the velocity '
+                          'matrix elements may give unpredictable results.')
+        with timer('Compute and add the spin–orbit correction '
+                   'to velocity matrix elements'):
+            vsoc_qvnn = get_vmlsoc(gs, bands)
+            prefactor = alpha**2 * np.sqrt(np.pi / 12)
+            p_sqvnn = [p_sqvnn[0] + prefactor * vsoc_qvnn]
     with timer('Gather the data to master'):
         p_skvnn = []
         for p_qvnn in p_sqvnn:
             p_kvnn = gather_to_master(p_qvnn, ibzwfs)
             p_skvnn.append(p_kvnn)
+
+    if ibzwfs.kpt_comm.rank == 0:
+        timer.write()
 
     # Save the output to the file
     return NLOData(w_sk=w_sk,
@@ -218,7 +481,7 @@ def get_rml(E_n, p_vnn, pol_v, Etol=1e-6):
     Parameters
     ----------
     E_n
-        Band energies.
+        Band energies wrt. Fermi level.
     p_vnn
         Momentum matrix elements.
     pol_v
@@ -232,7 +495,6 @@ def get_rml(E_n, p_vnn, pol_v, Etol=1e-6):
         Position matrix elements.
     D_vnn
         Velocity difference matrix elements.
-
     """
 
     # Useful variables
@@ -261,7 +523,7 @@ def get_derivative(E_n, r_vnn, D_vnn, pol_v, Etol=1e-6):
     Parameters
     ----------
     E_n
-        Band energies.
+        Band energies wrt. Fermi level.
     r_vnn
         Momentum matrix elements.
     D_vnn
