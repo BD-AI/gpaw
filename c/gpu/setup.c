@@ -1,3 +1,4 @@
+#include "../c_cpp_tools.h"
 #include "../extensions.h"
 #include "gpu.h"
 #include "gpu-complex.h"
@@ -13,14 +14,16 @@ void bc_init_buffers_gpu();
 void blas_init_gpu();
 void transformer_init_buffers_gpu();
 void operator_init_buffers_gpu();
+void bc_dealloc_gpu(int force);
+void transformer_dealloc_gpu(int force); // FIXME this is already in transformers.h!!
+void operator_dealloc_gpu(int force); // FIXME this is already in operators.h!!
+
+// Everything defined inside c/gpu/kernels needs C-linkage, at least until (if) we drop C-support
+CLINKAGE_BEGIN
 void reduce_init_buffers_gpu();
 void lfc_reduce_init_buffers_gpu();
-void bc_dealloc_gpu(int force);
-void transformer_dealloc_gpu(int force);
-void operator_dealloc_gpu(int force);
 void reduce_dealloc_gpu();
 void lfc_reduce_dealloc_gpu();
-
 
 PyObject* gpaw_gpu_init(PyObject *self, PyObject *args)
 {
@@ -64,3 +67,5 @@ PyObject* gpaw_gpu_delete(PyObject *self, PyObject *args)
     else
         Py_RETURN_NONE;
 }
+
+CLINKAGE_END

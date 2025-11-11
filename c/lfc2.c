@@ -1,10 +1,13 @@
 /*  Copyright (C) 2010 CAMd
  *  Please see the accompanying LICENSE file for further information. */
 
+#include "c_cpp_tools.h"
 #include "extensions.h"
 #include "spline.h"
 #include "lfc.h"
 #include "bmgs/spherical_harmonics.h"
+
+CLINKAGE_BEGIN
 
 PyObject* second_derivative(LFCObject *lfc, PyObject *args)
 {
@@ -21,7 +24,7 @@ PyObject* second_derivative(LFCObject *lfc, PyObject *args)
                         &h_cv_obj, &n_c_obj,
                         &spline_M_obj, &beg_c_obj,
                         &pos_Wc_obj, &q))
-    return NULL; 
+    return NULL;
 
   // Copied from derivative member function
   int nd = PyArray_NDIM(a_G_obj);
@@ -61,7 +64,7 @@ PyObject* second_derivative(LFCObject *lfc, PyObject *args)
             double* c_mvv = c_Mvv + 9 * M;
             const bmgsspline* spline = (const bmgsspline*) \
               &((const SplineObject*)PyList_GetItem(spline_M_obj, M))->spline;
-              
+
             double x = xG - pos_Wc[vol->W][0];
             double y = yG - pos_Wc[vol->W][1];
             double z = zG - pos_Wc[vol->W][2];
@@ -105,8 +108,8 @@ PyObject* second_derivative(LFCObject *lfc, PyObject *args)
     }
   }
   else {
-    const complex double* a_G = (const complex double*)PyArray_DATA(a_G_obj);
-    complex double* c_Mvv = (complex double*)PyArray_DATA(c_Mvv_obj);
+    const double_complex* a_G = (const double_complex*)PyArray_DATA(a_G_obj);
+    double_complex* c_Mvv = (double_complex*)PyArray_DATA(c_Mvv_obj);
 
     for (int x = 0; x < nx; x++) {
       GRID_LOOP_START(lfc, q, 0) {
@@ -121,10 +124,10 @@ PyObject* second_derivative(LFCObject *lfc, PyObject *args)
           for (int i = 0; i < ni; i++) {
             LFVolume* vol = volume_i[i];
             int M = vol->M;
-            complex double* c_mvv = c_Mvv + 9 * M;
+            double_complex* c_mvv = c_Mvv + 9 * M;
             const bmgsspline* spline = (const bmgsspline*) \
               &((const SplineObject*)PyList_GetItem(spline_M_obj, M))->spline;
-              
+
             double x = xG - pos_Wc[vol->W][0];
             double y = yG - pos_Wc[vol->W][1];
             double z = zG - pos_Wc[vol->W][2];
@@ -143,7 +146,7 @@ PyObject* second_derivative(LFCObject *lfc, PyObject *args)
             else
               dfdror = (s[1] + u * (2.0 * s[2] + u * 3.0 * s[3])) / r;
             // phase added here
-            complex double a = a_G[G] * phase_i[i] * Y00dv;
+            double_complex a = a_G[G] * phase_i[i] * Y00dv;
             // dfdror *= a;
             c_mvv[0] += a * dfdror;
             c_mvv[4] += a * dfdror;
@@ -178,7 +181,7 @@ PyObject* add_derivative(LFCObject *lfc, PyObject *args)
 {
   // Coefficients for the lfc's
   PyArrayObject* c_xM_obj;
-  // Array 
+  // Array
   PyArrayObject* a_xG_obj;
   PyArrayObject* h_cv_obj;
   PyArrayObject* n_c_obj;
@@ -205,7 +208,7 @@ PyObject* add_derivative(LFCObject *lfc, PyObject *args)
   int nx = PyArray_MultiplyList(dims, nd - 3);
   // Number of grid points
   int nG = PyArray_MultiplyList(dims + nd - 3, 3);
-  // Number of lfc's 
+  // Number of lfc's
   int nM = PyArray_DIM(c_xM_obj, PyArray_NDIM(c_xM_obj) - 1);
 
   const double* h_cv = (const double*)PyArray_DATA(h_cv_obj);
@@ -243,7 +246,7 @@ PyObject* add_derivative(LFCObject *lfc, PyObject *args)
 
             const bmgsspline* spline = (const bmgsspline*)              \
               &((const SplineObject*)PyList_GetItem(spline_M_obj, M))->spline;
-              
+
             double x = xG - pos_Wc[W][0];
             double y = yG - pos_Wc[W][1];
             double z = zG - pos_Wc[W][2];
@@ -254,7 +257,7 @@ PyObject* add_derivative(LFCObject *lfc, PyObject *args)
             double dfdr;
 
             bmgs_get_value_and_derivative(spline, r, &f, &dfdr);
-            
+
             // First contribution: f * d(r^l * Y)/dv
             double fdrlYdx_m[nm];
             if (v == 0)
@@ -288,8 +291,8 @@ PyObject* add_derivative(LFCObject *lfc, PyObject *args)
     }
   }
   else {
-    const double complex* c_M = (const double complex*)PyArray_DATA(c_xM_obj);
-    double complex* a_G = (double complex*)PyArray_DATA(a_xG_obj);
+    const double_complex* c_M = (const double_complex*)PyArray_DATA(c_xM_obj);
+    double_complex* a_G = (double_complex*)PyArray_DATA(a_xG_obj);
     for (int x = 0; x < nx; x++) {
       GRID_LOOP_START(lfc, q, 0) {
 
@@ -306,7 +309,7 @@ PyObject* add_derivative(LFCObject *lfc, PyObject *args)
           // Loop over volumes at current grid point
           for (int i = 0; i < ni; i++) {
             // Phase of volume
-            double complex conjphase = conj(phase_i[i]);
+            double_complex conjphase = conj(phase_i[i]);
             LFVolume* vol = volume_i[i];
             int M = vol->M;
             // Check that the volume belongs to the atom in consideration later
@@ -362,3 +365,5 @@ PyObject* add_derivative(LFCObject *lfc, PyObject *args)
   }
   Py_RETURN_NONE;
 }
+
+CLINKAGE_END

@@ -4,6 +4,8 @@
 /*  Copyright (C) 2009-2012  CSC - IT Center for Science Ltd.
  *  Please see the accompanying LICENSE file for further information. */
 
+#include "c_cpp_tools.h"
+
 #include "bc.h"
 
 #ifdef GPAW_ASYNC
@@ -13,7 +15,7 @@
 #endif
 
 #ifdef __TRANSFORMERS_C
-typedef struct
+CLINKAGE typedef struct
 {
   PyObject_HEAD
   boundary_conditions* bc;
@@ -29,9 +31,9 @@ typedef struct
 #endif
 } TransformerObject;
 #else
-// Provide an opaque type for routines outside transformers.c 
-struct _TransformerObject;
-typedef struct _TransformerObject TransformerObject;
+// Provide an opaque type for routines outside transformers.c
+CLINKAGE struct _TransformerObject;
+CLINKAGE typedef struct _TransformerObject TransformerObject;
 
 #endif
 
@@ -40,7 +42,7 @@ void transformer_init_gpu(TransformerObject *self);
 void transformer_dealloc_gpu(int force);
 #endif
 
-void transapply_worker(TransformerObject *self, int chunksize, int start,
+CLINKAGE void transapply_worker(TransformerObject *self, int chunksize, int start,
 		  int end, int thread_id, int nthreads,
 		  const double* in, double* out,
 		  bool real, const double_complex* ph);

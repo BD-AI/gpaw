@@ -1,10 +1,15 @@
 #ifdef GPAW_WITH_FFTW
+
+#include "c_cpp_tools.h"
+
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 #define PY_ARRAY_UNIQUE_SYMBOL GPAW_ARRAY_API
 #define NO_IMPORT_ARRAY
 #include <numpy/arrayobject.h>
 #include <fftw3.h>
+
+CLINKAGE_BEGIN
 
 /* Create plan and return pointer to plan as a string */
 PyObject * FFTWPlan(PyObject *self, PyObject *args)
@@ -73,5 +78,7 @@ PyObject * FFTWDestroy(PyObject *self, PyObject *args)
     fftw_destroy_plan(*plan);
     Py_RETURN_NONE;
 }
+
+CLINKAGE_END
 
 #endif // GPAW_WITH_FFTW

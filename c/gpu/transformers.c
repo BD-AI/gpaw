@@ -1,3 +1,5 @@
+#include "../c_cpp_tools.h"
+
 #include <Python.h>
 #define PY_ARRAY_UNIQUE_SYMBOL GPAW_ARRAY_API
 #define NO_IMPORT_ARRAY
@@ -192,7 +194,7 @@ static void _transformer_apply_gpu(TransformerObject* self,
  *   phases     -- phase (complex) (ignored if type is NPY_DOUBLE)
  *   stencil    -- use stencil version of interpolate functions
  */
-PyObject* Transformer_apply_gpu(TransformerObject *self, PyObject *args)
+CLINKAGE PyObject* Transformer_apply_gpu(TransformerObject *self, PyObject *args)
 {
     PyArrayObject* phases = 0;
     void *input_gpu;

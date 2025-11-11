@@ -1,7 +1,7 @@
 /*  Copyright (C) 2003-2007  CAMP
  *  Copyright (C) 2007-2008  CAMd
  *  Please see the accompanying LICENSE file for further information. */
-
+#include "../c_cpp_tools.h"
 #include <Python.h>
 #define PY_ARRAY_UNIQUE_SYMBOL GPAW_ARRAY_API
 #define NO_IMPORT_ARRAY
@@ -335,6 +335,8 @@ static void block2dataadd(const xcinfo *info, double *outblocklist[], const xcpt
   }
 }
 
+CLINKAGE_BEGIN
+
 static PyObject*
 lxcXCFunctional_Calculate(lxcXCFunctionalObject *self, PyObject *args)
 {
@@ -600,14 +602,14 @@ lxcXCFunctional_tb09(lxcXCFunctionalObject *self, PyObject *args)
     xc_mgga_x_tb09_set_params(self->functional[0], c);
 #endif
     xc_mgga_vxc(self->functional[0], PyArray_DIM(n_g, 0),
-		PyArray_DATA(n_g),
-		PyArray_DATA(sigma_g),
-		PyArray_DATA(lapl_g),
-		PyArray_DATA(tau_g),
-		PyArray_DATA(v_g),
-		PyArray_DATA(vx_g),
-		PyArray_DATA(vx_g),
-		PyArray_DATA(vx_g));
+		(const double*) PyArray_DATA(n_g),
+		(const double*) PyArray_DATA(sigma_g),
+		(const double*) PyArray_DATA(lapl_g),
+		(const double*) PyArray_DATA(tau_g),
+		(double*) PyArray_DATA(v_g),
+		(double*) PyArray_DATA(vx_g),
+		(double*) PyArray_DATA(vx_g),
+		(double*) PyArray_DATA(vx_g));
     Py_RETURN_NONE;
 }
 
@@ -739,3 +741,5 @@ PyObject * lxcXCFuncNum(PyObject *obj, PyObject *args)
   else
     Py_RETURN_NONE;
 }
+
+CLINKAGE_END

@@ -1,3 +1,5 @@
+#include "../c_cpp_tools.h"
+
 #include <Python.h>
 #define PY_ARRAY_UNIQUE_SYMBOL GPAW_ARRAY_API
 #define NO_IMPORT_ARRAY
@@ -21,6 +23,7 @@ static int operator_streams = 0;
 static double *operator_buf_gpu = NULL;
 static int operator_buf_size = 0;
 static int operator_init_count = 0;
+
 
 /*
  * Increment reference count to register a new operator object
@@ -104,6 +107,8 @@ void operator_dealloc_gpu(int force)
         operator_init_count--;
     }
 }
+
+CLINKAGE_BEGIN
 
 /*
  * Run the relax algorithm (see Operator_relax() in ../operators.c)
@@ -389,3 +394,5 @@ PyObject * Operator_apply_gpu(OperatorObject* self, PyObject* args)
     else
         Py_RETURN_NONE;
 }
+
+CLINKAGE_END
